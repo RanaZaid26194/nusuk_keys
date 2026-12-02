@@ -13,6 +13,10 @@ interface KeyGridProps
 {
   items: ChallengeKey[];
   isLoading?: boolean;
+  totalCount?: number;
+  hasMore?: boolean;
+  isLoadingMore?: boolean;
+  isCapped?: boolean;
   lang: Language;
   searchQuery: string;
   activeTab: FilterTab;
@@ -24,6 +28,7 @@ interface KeyGridProps
   onSearchChange: (query: string) => void;
   onTabChange: (tab: FilterTab) => void;
   onSortChange?: (sort: SortOption) => void;
+  onLoadMore?: () => void;
   onVote: (id: string, type: 'UP' | 'DOWN', code?: string) => void;
   onCopy: (id: string, code?: string) => void;
   onOpenSubmit: () => void;
@@ -35,6 +40,10 @@ interface KeyGridProps
 const KeyGridComponent: React.FC<KeyGridProps> = ({
   items,
   isLoading = false,
+  totalCount,
+  hasMore,
+  isLoadingMore = false,
+  isCapped = false,
   lang,
   searchQuery,
   activeTab,
@@ -46,6 +55,7 @@ const KeyGridComponent: React.FC<KeyGridProps> = ({
   onSearchChange,
   onTabChange,
   onSortChange,
+  onLoadMore,
   onVote,
   onCopy,
   onOpenSubmit,
@@ -152,16 +162,32 @@ const KeyGridComponent: React.FC<KeyGridProps> = ({
     scrollTabIntoContainer(tab);
   };
 
+  const useServerPagination = Boolean(onLoadMore) && activeTab !== "used";
+
   const handleLoadMore = () =>
   {
+    if (isLoadingMore)
+      return;
     playHapticSound('click');
-    setDisplayLimit((prev) => Math.min(prev + 24, items.length));
+    if (useServerPagination && onLoadMore)
+      onLoadMore();
+    else
+      setDisplayLimit((prev) => Math.min(prev + 24, items.length));
   };
 
   const visibleItems = useMemo(() =>
   {
-    return items.slice(0, displayLimit);
-  }, [items, displayLimit]);
+    return useServerPagination ? items : items.slice(0, displayLimit);
+  }, [items, displayLimit, useServerPagination]);
+
+  const effectiveTotal =
+    activeTab === "used" || totalCount === undefined
+      ? items.length
+      : Math.max(totalCount, items.length);
+
+  const canLoadMore = useServerPagination
+    ? Boolean(hasMore)
+    : items.length > displayLimit;
 
   return (
     <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-24">
@@ -234,18 +260,18 @@ const KeyGridComponent: React.FC<KeyGridProps> = ({
                   className={`text-xs text-zinc-500 dark:text-zinc-400 mt-1 px-3 font-medium ${isAr ? "font-arabic text-right" : "text-left"}`}
                 >
                   {isAr
-                    ? (items.length === 0
+                    ? (effectiveTotal === 0
                         ? "لا توجد مفاتيح مطابقة"
-                        : items.length === 1
+                        : effectiveTotal === 1
                         ? "تم العثور على مفتاح واحد"
-                        : items.length === 2
+                        : effectiveTotal === 2
                         ? "تم العثور على مفتاحين"
-                        : `تم العثور على ${items.length.toLocaleString()} مفاتيح`)
-                    : (items.length === 0
+                        : `تم العثور على ${effectiveTotal.toLocaleString()} مفاتيح`)
+                    : (effectiveTotal === 0
                         ? "No keys match"
-                        : items.length === 1
+                        : effectiveTotal === 1
                         ? "1 key matches"
-                        : `${items.length.toLocaleString()} keys match`)}
+                        : `${effectiveTotal.toLocaleString()} keys match`)}
                 </motion.p>
               )}
             </AnimatePresence>
@@ -519,24 +545,35 @@ const KeyGridComponent: React.FC<KeyGridProps> = ({
               </div>
 
               {/* Apple-style Progressive Pagination ("Show More") */}
-              {items.length > displayLimit && (
+              {canLoadMore && (
                 <div className="flex flex-col items-center justify-center mt-12 gap-2">
                   <motion.button
                     onClick={handleLoadMore}
-                    whileHover={{ scale: 1.03, y: -1 }}
-                    whileTap={{ scale: 0.96 }}
+                    disabled={isLoadingMore}
+                    whileHover={isLoadingMore ? undefined : { scale: 1.03, y: -1 }}
+                    whileTap={isLoadingMore ? undefined : { scale: 0.96 }}
                     transition={{ duration: 0.16, ease: "easeOut" }}
                     aria-label={isAr ? "عرض المزيد من المفاتيح" : "Show more keys"}
-                    className="group flex items-center gap-2 px-6 py-2.5 rounded-full bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700/80 hover:bg-zinc-50 dark:hover:bg-zinc-800 text-xs sm:text-sm font-semibold text-zinc-800 dark:text-zinc-200 shadow-sm hover:shadow transition-colors duration-150"
+                    className="group flex items-center gap-2 px-6 py-2.5 rounded-full bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700/80 hover:bg-zinc-50 dark:hover:bg-zinc-800 disabled:opacity-60 text-xs sm:text-sm font-semibold text-zinc-800 dark:text-zinc-200 shadow-sm hover:shadow transition-colors duration-150"
                   >
                     <span>
-                      {isAr
-                        ? `عرض المزيد (يُعرض ${visibleItems.length.toLocaleString()} من ${items.length.toLocaleString()} مفتاح)`
-                        : `Show More (${visibleItems.length.toLocaleString()} of ${items.length.toLocaleString()} keys)`}
+                      {isLoadingMore
+                        ? (isAr ? "جاري التحميل..." : "Loading...")
+                        : isAr
+                        ? `عرض المزيد (يُعرض ${visibleItems.length.toLocaleString()} من ${effectiveTotal.toLocaleString()} مفتاح)`
+                        : `Show More (${visibleItems.length.toLocaleString()} of ${effectiveTotal.toLocaleString()} keys)`}
                     </span>
-                    <ChevronDown className="w-4 h-4 text-zinc-400 dark:text-zinc-400 group-hover:translate-y-0.5 transition-transform duration-200" />
+                    <ChevronDown className={`w-4 h-4 text-zinc-400 dark:text-zinc-400 transition-transform duration-200 ${isLoadingMore ? "animate-bounce" : "group-hover:translate-y-0.5"}`} />
                   </motion.button>
                 </div>
+              )}
+
+              {isCapped && useServerPagination && !canLoadMore && (
+                <p className={`text-center text-xs text-zinc-500 dark:text-zinc-400 mt-8 ${isAr ? "font-arabic" : ""}`}>
+                  {isAr
+                    ? "تم عرض أحدث المفاتيح. استخدم شريط البحث أعلاه للعثور على أي رمز محدد."
+                    : "Showing top results. Use the search bar above to look up any specific key across the full directory."}
+                </p>
               )}
             </div>
           ) : activeTab === "used" ? (

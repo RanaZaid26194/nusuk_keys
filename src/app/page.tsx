@@ -15,7 +15,7 @@ import { BackToTop } from "@/components/BackToTop";
 import { PWAInstallPrompt } from "@/components/PWAInstallPrompt";
 import { FeedbackDock } from "@/components/FeedbackDock";
 import { SeoGuide } from "@/components/SeoGuide";
-import { supabase, isSupabaseConfigured, INITIAL_DEMO_KEYS } from "@/lib/supabase";
+import { INITIAL_DEMO_KEYS } from "@/lib/demoKeys";
 import { calculateSuccessRate } from "@/lib/utils";
 import { getKeyStatus } from "@/lib/keyStatus";
 import { loadUsedKeys, markUsed, unmarkUsed, clearUsedKeys, normalizeCode, STORAGE_KEY_USED } from "@/lib/usedKeys";
@@ -25,7 +25,9 @@ import { playHapticSound } from "@/lib/audio";
 import { safeGet, safeSet, safeRemove } from "@/lib/safeStorage";
 
 const LOCAL_STORAGE_KEYS = "nusuk_keys_data_v1";
-const LOCAL_STORAGE_CACHE = "nusuk_keys_cache_v2";
+const LOCAL_STORAGE_CACHE = "nusuk_keys_cache_v3";
+const LOCAL_STORAGE_STATS_CACHE = "nusuk_stats_cache_v1";
+const LOCAL_STORAGE_USED_OBJECTS = "nusuk_used_objects_v1";
 const LOCAL_STORAGE_VOTES = "nusuk_user_votes_v1";
 const LOCAL_STORAGE_LANG = "nusuk_keys_lang_v1";
 const LOCAL_STORAGE_COPY_COUNTED = "nusuk_copy_counted_v1";
@@ -33,10 +35,12 @@ const LOCAL_STORAGE_STAGED_FEEDBACK = "nusuk_staged_feedback_v1";
 const LOCAL_STORAGE_STAGED_LEFT = "nusuk_staged_left_v1";
 const COPY_COOLDOWN_MS = 24 * 60 * 60 * 1000; // 24h soft anti-spam cooldown
 const MAX_COPY_COUNTED_ENTRIES = 2000;
-const PENDING_ACTION_TTL_MS = 15000; // 15s safety ttl for in-flight rpc
+const PENDING_ACTION_TTL_MS = 15000; // 15s safety ttl for in-flight api call
 const HIDDEN_RELOAD_MIN_MS = 5 * 60 * 1000; // 5 mins away before re-fetching
 const LOAD_KEYS_THROTTLE_MS = 30 * 1000; // max once per 30s from visibility
 const LOCAL_KEEP_MS = 10 * 60 * 1000; // 10 mins keep time for local submissions
+const PAGE_SIZE = 24;
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 // keep the first occurrence of each id
 const dedupeById = <T extends { id: string }>(list: T[]): T[] =>
@@ -58,9 +62,17 @@ export default function Home()
 {
   const [lang, setLang] = useState<Language>("en");
   const [keys, setKeys] = useState<ChallengeKey[]>([]);
+  const [usedKeysList, setUsedKeysList] = useState<ChallengeKey[]>([]);
+  const [serverStats, setServerStats] = useState<Stats | null>(null);
+  const [isConnectedToApi, setIsConnectedToApi] = useState<boolean>(true);
   const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [isLoadingMore, setIsLoadingMore] = useState<boolean>(false);
+  const [totalMatchingCount, setTotalMatchingCount] = useState<number>(0);
+  const [hasMore, setHasMore] = useState<boolean>(false);
+  const [isCapped, setIsCapped] = useState<boolean>(false);
 
   const [searchQuery, setSearchQuery] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [activeTab, setActiveTab] = useState<FilterTab>("latest");
   const [sortBy, setSortBy] = useState<SortOption>("newest");
   const [isMounted, setIsMounted] = useState(false);
@@ -77,6 +89,9 @@ export default function Home()
   const hiddenAtRef = useRef<number | null>(null);
   const lastLoadedAtRef = useRef<number>(0);
   const keysRef = useRef<ChallengeKey[]>(keys);
+  const nextOffsetRef = useRef<number>(0);
+  const isConnectedRef = useRef<boolean>(true);
+  const activeFetchAbortRef = useRef<AbortController | null>(null);
   const langTimer1Ref = useRef<NodeJS.Timeout | null>(null);
   const langTimer2Ref = useRef<NodeJS.Timeout | null>(null);
 
@@ -84,6 +99,26 @@ export default function Home()
   {
     keysRef.current = keys;
   }, [keys]);
+
+  useEffect(() =>
+  {
+    isConnectedRef.current = isConnectedToApi;
+  }, [isConnectedToApi]);
+
+  useEffect(() =>
+  {
+    const trimmed = searchQuery.trim();
+    if (!trimmed)
+    {
+      setDebouncedSearch("");
+      return;
+    }
+    const timer = setTimeout(() =>
+    {
+      setDebouncedSearch(trimmed);
+    }, 280);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
 
   useEffect(() =>
   {
@@ -207,179 +242,222 @@ export default function Home()
     return dedupeById([...localOnly, ...merged]);
   }, [getUserVotes]);
 
-  // Fetch initial keys with 4-stage progressive hydration
-  const loadKeys = useCallback(async () =>
+  // Fetch aggregate Hero stats via server proxy
+  const loadStats = useCallback(async () =>
   {
-    lastLoadedAtRef.current = Date.now();
+    try
+    {
+      const res = await fetch("/api/stats", { method: "GET" });
+      if (!res.ok)
+        return;
+      const data = await res.json();
+      if (typeof data?.configured === "boolean")
+        setIsConnectedToApi(data.configured);
+      if (data?.stats)
+      {
+        setServerStats(data.stats);
+        if (data.configured)
+          safeSet(LOCAL_STORAGE_STATS_CACHE, JSON.stringify(data.stats));
+      }
+    }
+    catch (err)
+    {
+      console.warn("Stats fetch warning:", err);
+    }
+  }, []);
+
+  // Keep local used key objects cache fresh so "Used by Me" renders instantly
+  const rememberUsedKey = useCallback((item?: ChallengeKey | null) =>
+  {
+    if (!item?.id || !item?.code)
+      return;
+    setUsedKeysList((prev) =>
+    {
+      const merged = dedupeById([item, ...prev]).slice(0, 200);
+      safeSet(LOCAL_STORAGE_USED_OBJECTS, JSON.stringify(merged));
+      return merged;
+    });
+  }, []);
+
+  // Sync full details for keys marked as used in localStorage
+  const syncUsedKeys = useCallback(async () =>
+  {
+    const currentUsed = loadUsedKeys();
+    const codes = Object.keys(currentUsed).slice(0, 100);
     const userVotes = getUserVotes();
 
-    if (isSupabaseConfigured && supabase)
+    if (codes.length === 0)
     {
-      const client = supabase;
-      try
+      setUsedKeysList([]);
+      return;
+    }
+
+    try
+    {
+      const res = await fetch("/api/keys/used", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ codes }),
+      });
+      if (!res.ok)
+        return;
+      const data = await res.json();
+      if (typeof data?.configured === "boolean")
+        setIsConnectedToApi(data.configured);
+      if (Array.isArray(data?.items))
       {
-        const STAGE_1_SIZE = 500;
-
-        // ⭐ STAGE 1: Ultra-fast initial chunk (<100ms, 0 - 499 keys)
-        const { data: stage1Data, count, error } = await client
-          .from("challenge_keys")
-          .select("*", { count: "exact" })
-          .eq("is_active", true)
-          .order("created_at", { ascending: false })
-          .order("id", { ascending: true })
-          .range(0, STAGE_1_SIZE - 1);
-
-        if (error)
-          console.error("Supabase loadKeys error:", error);
-        else if (stage1Data && stage1Data.length > 0)
+        setUsedKeysList((prev) =>
         {
-          const totalCount = count || stage1Data.length;
-          const stage1Complete = stage1Data.length >= totalCount;
+          const merged = mergeIncoming(prev, data.items, true).map((k) => ({
+            ...k,
+            userVoted: k.userVoted ?? userVotes[k.id] ?? null,
+          }));
+          safeSet(LOCAL_STORAGE_USED_OBJECTS, JSON.stringify(merged));
+          return merged;
+        });
+      }
+    }
+    catch (err)
+    {
+      console.warn("Used keys sync warning:", err);
+    }
+  }, [getUserVotes, mergeIncoming]);
 
-          // Paint Stage 1 immediately in <100ms
-          setKeys((prev) =>
-          {
-            const merged = mergeIncoming(prev, stage1Data, stage1Complete);
-            if (stage1Complete)
-              safeSet(LOCAL_STORAGE_CACHE, JSON.stringify(merged));
-            return merged;
+  // Fetch paginated keys via Next.js server API proxy
+  const loadKeys = useCallback(async (opts?: {
+    reset?: boolean;
+    offsetOverride?: number;
+    tabOverride?: FilterTab;
+    sortOverride?: SortOption;
+    queryOverride?: string;
+  }) =>
+  {
+    const reset = opts?.reset !== false;
+    const targetTab = opts?.tabOverride ?? activeTab;
+    const targetSort = opts?.sortOverride ?? sortBy;
+    const targetQuery = opts?.queryOverride !== undefined ? opts.queryOverride : debouncedSearch;
+
+    if (targetTab === "used")
+    {
+      lastLoadedAtRef.current = Date.now();
+      await syncUsedKeys();
+      setIsLoading(false);
+      return;
+    }
+
+    lastLoadedAtRef.current = Date.now();
+    const userVotes = getUserVotes();
+    const startOffset = reset ? 0 : (opts?.offsetOverride ?? nextOffsetRef.current);
+
+    if (reset && activeFetchAbortRef.current)
+      activeFetchAbortRef.current.abort();
+
+    const controller = new AbortController();
+    if (reset)
+      activeFetchAbortRef.current = controller;
+
+    if (reset)
+      setIsLoading(keysRef.current.length === 0);
+    else
+      setIsLoadingMore(true);
+
+    try
+    {
+      const params = new URLSearchParams({
+        tab: targetTab,
+        sort: targetSort,
+        limit: String(PAGE_SIZE),
+        offset: String(startOffset),
+      });
+      if (targetQuery.trim())
+        params.set("q", targetQuery.trim());
+
+      const res = await fetch(`/api/keys?${params.toString()}`, {
+        method: "GET",
+        signal: controller.signal,
+      });
+
+      if (!res.ok)
+        throw new Error(`API status ${res.status}`);
+
+      const payload = await res.json();
+      const configured = Boolean(payload?.configured);
+      isConnectedRef.current = configured;
+      setIsConnectedToApi(configured);
+
+      let collected: ChallengeKey[] = Array.isArray(payload?.items) ? payload.items : [];
+      let currentHasMore = Boolean(payload?.hasMore);
+      let currentCapped = Boolean(payload?.capped);
+      let currentNextOffset = Number(payload?.nextOffset ?? startOffset + collected.length);
+      const totalCount = Number(payload?.totalCount ?? collected.length);
+
+      // If reset on a standard tab and user already used many top keys, quietly top up once or twice so the grid stays populated
+      if (reset && configured && !targetQuery.trim() && targetTab !== "verified")
+      {
+        const currentUsedSnap = new Set(Object.keys(loadUsedKeys()).map(c => normalizeCode(c)));
+        let unusedCount = collected.filter(k => k?.code && !currentUsedSnap.has(normalizeCode(k.code))).length;
+        let hops = 0;
+
+        while (unusedCount < 16 && currentHasMore && hops < 2)
+        {
+          hops++;
+          const topUpParams = new URLSearchParams({
+            tab: targetTab,
+            sort: targetSort,
+            limit: String(PAGE_SIZE),
+            offset: String(currentNextOffset),
           });
-          setIsLoading(false);
-
-          // If database has more than 500 keys, progressively hydrate Stages 2, 3, and 4 quietly in background
-          if (totalCount > STAGE_1_SIZE)
+          const topRes = await fetch(`/api/keys?${topUpParams.toString()}`, {
+            method: "GET",
+            signal: controller.signal,
+          });
+          if (!topRes.ok)
+            break;
+          const topData = await topRes.json();
+          const moreItems: ChallengeKey[] = Array.isArray(topData?.items) ? topData.items : [];
+          if (moreItems.length === 0)
           {
-            const deferSync = async () =>
-            {
-              try
-              {
-                let accumulated: any[] = dedupeById([...stage1Data]);
-
-                // ⭐ STAGE 2 (Background Sync): Next 500 keys (500 - 999)
-                if (totalCount > 500)
-                {
-                  const { data: stage2Data } = await client
-                    .from("challenge_keys")
-                    .select("*")
-                    .eq("is_active", true)
-                    .order("created_at", { ascending: false })
-                    .order("id", { ascending: true })
-                    .range(500, Math.min(999, totalCount - 1));
-
-                  if (stage2Data && stage2Data.length > 0)
-                  {
-                    accumulated = dedupeById(accumulated.concat(stage2Data));
-                    const stage2Complete = accumulated.length >= totalCount;
-                    setKeys((prev) =>
-                    {
-                      const merged = mergeIncoming(prev, accumulated, stage2Complete);
-                      if (stage2Complete)
-                      {
-                        if (!safeSet(LOCAL_STORAGE_CACHE, JSON.stringify(merged)))
-                          safeSet(LOCAL_STORAGE_CACHE, JSON.stringify(stage1Data));
-                      }
-                      return merged;
-                    });
-                  }
-                }
-
-                // Smooth delay between stages so UI remains responsive & rolling counter animates
-                await new Promise((r) => setTimeout(r, 350));
-
-                // ⭐ STAGE 3 (Background Sync): Next 500 keys (1,000 - 1,499)
-                if (totalCount > 1000)
-                {
-                  const { data: stage3Data } = await client
-                    .from("challenge_keys")
-                    .select("*")
-                    .eq("is_active", true)
-                    .order("created_at", { ascending: false })
-                    .order("id", { ascending: true })
-                    .range(1000, Math.min(1499, totalCount - 1));
-
-                  if (stage3Data && stage3Data.length > 0)
-                  {
-                    accumulated = dedupeById(accumulated.concat(stage3Data));
-                    const stage3Complete = accumulated.length >= totalCount;
-                    setKeys((prev) =>
-                    {
-                      const merged = mergeIncoming(prev, accumulated, stage3Complete);
-                      if (stage3Complete)
-                      {
-                        if (!safeSet(LOCAL_STORAGE_CACHE, JSON.stringify(merged)))
-                          safeSet(LOCAL_STORAGE_CACHE, JSON.stringify(stage1Data));
-                      }
-                      return merged;
-                    });
-                  }
-                }
-
-                // Smooth delay between stages so UI remains responsive & rolling counter animates
-                await new Promise((r) => setTimeout(r, 450));
-
-                // ⭐ STAGE 4 (Background Sync): All remaining keys (1,500 -> totalCount) in parallel
-                if (totalCount > 1500)
-                {
-                  const remainingPromises = [];
-                  for (let from = 1500; from < totalCount; from += 1000)
-                  {
-                    const to = Math.min(from + 999, totalCount - 1);
-                    remainingPromises.push(
-                      client
-                        .from("challenge_keys")
-                        .select("*")
-                        .eq("is_active", true)
-                        .order("created_at", { ascending: false })
-                        .order("id", { ascending: true })
-                        .range(from, to)
-                    );
-                  }
-
-                  const remainingResults = await Promise.all(remainingPromises);
-                  for (const res of remainingResults)
-                  {
-                    if (res.data && res.data.length > 0)
-                      accumulated = accumulated.concat(res.data);
-                  }
-                  accumulated = dedupeById(accumulated);
-
-                  const stage4Complete = accumulated.length >= totalCount || true;
-                  setKeys((prev) =>
-                  {
-                    const allMerged = mergeIncoming(prev, accumulated, stage4Complete);
-                    if (!safeSet(LOCAL_STORAGE_CACHE, JSON.stringify(allMerged)))
-                      safeSet(LOCAL_STORAGE_CACHE, JSON.stringify(stage1Data));
-                    return allMerged;
-                  });
-                }
-              }
-              catch (e)
-              {
-                console.warn("Background hydration warning:", e);
-              }
-            };
-
-            // Defer background stages until initial render & critical paints complete
-            if (typeof window !== "undefined")
-            {
-              if ("requestIdleCallback" in window)
-              {
-                (window as any).requestIdleCallback(() =>
-                {
-                  setTimeout(deferSync, 600);
-                }, { timeout: 3000 });
-              }
-              else
-                setTimeout(deferSync, 1200);
-            }
+            currentHasMore = false;
+            break;
           }
-          return;
+          collected = dedupeById([...collected, ...moreItems]);
+          currentHasMore = Boolean(topData?.hasMore);
+          currentCapped = Boolean(topData?.capped);
+          currentNextOffset = Number(topData?.nextOffset ?? currentNextOffset + moreItems.length);
+          unusedCount = collected.filter(k => k?.code && !currentUsedSnap.has(normalizeCode(k.code))).length;
         }
       }
-      catch (err)
+
+      if (configured)
       {
-        console.warn("Supabase fetch failed, falling back to local store:", err);
+        setKeys((prev) =>
+        {
+          const baseList = reset ? [] : prev;
+          const merged = mergeIncoming(baseList, collected, false);
+          if (reset && targetTab === "latest" && targetSort === "newest" && !targetQuery.trim())
+            safeSet(LOCAL_STORAGE_CACHE, JSON.stringify(merged.slice(0, PAGE_SIZE)));
+          return merged;
+        });
+        setTotalMatchingCount(totalCount);
+        setHasMore(currentHasMore);
+        setIsCapped(currentCapped);
+        nextOffsetRef.current = currentNextOffset;
+        setIsLoading(false);
+        setIsLoadingMore(false);
+        return;
       }
+    }
+    catch (err: any)
+    {
+      if (err?.name === "AbortError")
+        return;
+      console.warn("API keys fetch failed, falling back to local store:", err);
+    }
+    finally
+    {
+      if (reset)
+        setIsLoading(false);
+      setIsLoadingMore(false);
     }
 
     // local / offline fallback
@@ -389,10 +467,13 @@ export default function Home()
       try
       {
         const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed))
+        if (Array.isArray(parsed) && parsed.length > 0)
         {
           const mapped = parsed.map((k: any) => ({ ...k, userVoted: userVotes[k?.id] || null }));
-          setKeys(dedupeById(mapped));
+          const deduped = dedupeById(mapped);
+          setKeys(deduped);
+          setTotalMatchingCount(deduped.length);
+          setHasMore(false);
           setIsLoading(false);
           return;
         }
@@ -400,10 +481,13 @@ export default function Home()
       catch {}
     }
 
-    // Default seed
-    setKeys(dedupeById(INITIAL_DEMO_KEYS.map(k => ({ ...k, userVoted: userVotes[k.id] || null }))));
+    // Default demo seed
+    const demo = dedupeById(INITIAL_DEMO_KEYS.map(k => ({ ...k, userVoted: userVotes[k.id] || null })));
+    setKeys(demo);
+    setTotalMatchingCount(demo.length);
+    setHasMore(false);
     setIsLoading(false);
-  }, [getUserVotes, mergeIncoming]);
+  }, [activeTab, sortBy, debouncedSearch, getUserVotes, mergeIncoming, syncUsedKeys]);
 
   // load used keys after mount & attach tab sync listeners
   useEffect(() =>
@@ -486,7 +570,8 @@ export default function Home()
       if (wasHiddenLongEnough && !isThrottled)
       {
         lastLoadedAtRef.current = now;
-        loadKeys();
+        loadStats();
+        loadKeys({ reset: true });
       }
     };
 
@@ -512,7 +597,7 @@ export default function Home()
       window.removeEventListener("pagehide", handleAppLeave);
       document.removeEventListener("visibilitychange", onVisibilityChange);
     };
-  }, [refreshUsedSnapshot, loadKeys, getUserVotes]);
+  }, [refreshUsedSnapshot, loadKeys, loadStats, getUserVotes]);
 
   // handle tab change with snapshot refresh
   const handleTabChange = (tab: FilterTab) =>
@@ -541,6 +626,33 @@ export default function Home()
           setKeys(dedupeById(parsed));
           setIsLoading(false);
         }
+      }
+      catch {}
+    }
+
+    const cachedStats = safeGet(LOCAL_STORAGE_STATS_CACHE);
+    if (cachedStats)
+    {
+      try
+      {
+        const parsedStats = JSON.parse(cachedStats);
+        if (parsedStats && typeof parsedStats.totalKeys === "number")
+        {
+          setServerStats(parsedStats);
+          setTotalMatchingCount(parsedStats.totalKeys);
+        }
+      }
+      catch {}
+    }
+
+    const cachedUsedObjects = safeGet(LOCAL_STORAGE_USED_OBJECTS);
+    if (cachedUsedObjects)
+    {
+      try
+      {
+        const parsedUsed = JSON.parse(cachedUsedObjects);
+        if (Array.isArray(parsedUsed) && parsedUsed.length > 0)
+          setUsedKeysList(dedupeById(parsedUsed));
       }
       catch {}
     }
@@ -611,83 +723,38 @@ export default function Home()
     }, 150);
   };
 
+  // Fetch fresh stats & sync any locally marked used keys on mount, and quietly poll stats while visible
   useEffect(() =>
   {
-    loadKeys();
-
-    // Supabase Realtime Subscription if configured
-    if (isSupabaseConfigured && supabase)
+    loadStats();
+    if (Object.keys(loadUsedKeys()).length > 0)
+      void syncUsedKeys();
+    const interval = setInterval(() =>
     {
-      const client = supabase;
-      let throttleTimer: NodeJS.Timeout | null = null;
+      if (typeof document !== "undefined" && document.visibilityState === "visible")
+        loadStats();
+    }, 60000);
+    return () => clearInterval(interval);
+  }, [loadStats, syncUsedKeys]);
 
-      const channel = client
-        .channel("realtime-challenge-keys")
-        .on(
-          "postgres_changes",
-          { event: "*", schema: "public", table: "challenge_keys" },
-          (payload: any) =>
-          {
-            // Direct in-place update for individual row edits (votes/copies)
-            if (payload?.eventType === "UPDATE" && payload?.new?.id)
-            {
-              setKeys((prev) =>
-              {
-                const currentVotes = getUserVotes();
-                const isPending = pendingIdsRef.current.has(payload.new.id);
-                return prev.map((k) =>
-                {
-                  if (k.id === payload.new.id)
-                  {
-                    if (isPending)
-                    {
-                      return {
-                        ...k,
-                        ...payload.new,
-                        copies_count: k.copies_count,
-                        upvotes: k.upvotes,
-                        downvotes: k.downvotes,
-                        userVoted: k.userVoted ?? currentVotes[k.id] ?? null,
-                      };
-                    }
-                    return {
-                      ...k,
-                      ...payload.new,
-                      userVoted: k.userVoted ?? currentVotes[k.id] ?? null,
-                    };
-                  }
-                  return k;
-                });
-              });
-              return;
-            }
+  // Fetch paginated keys when tab, sort, or search changes
+  useEffect(() =>
+  {
+    loadKeys({ reset: true });
+  }, [loadKeys]);
 
-            // For INSERT/DELETE, throttle loadKeys to avoid network waterfalls
-            if (!throttleTimer)
-            {
-              throttleTimer = setTimeout(() =>
-              {
-                throttleTimer = null;
-                loadKeys();
-              }, 2500);
-            }
-          }
-        )
-        .subscribe();
-
-      return () =>
-      {
-        if (throttleTimer)
-          clearTimeout(throttleTimer);
-        client.removeChannel(channel);
-      };
-    }
-  }, [loadKeys, getUserVotes]);
+  // Load next page of keys via server proxy
+  const handleLoadMore = useCallback(() =>
+  {
+    if (!hasMore || isLoadingMore)
+      return;
+    loadKeys({ reset: false });
+  }, [hasMore, isLoadingMore, loadKeys]);
 
   // save to localstorage when offline
   const persistOfflineKeys = (updated: ChallengeKey[]) =>
   {
-    if (!isSupabaseConfigured)
+    if (!isConnectedRef.current)
       safeSet(LOCAL_STORAGE_KEYS, JSON.stringify(updated));
   };
 
@@ -714,7 +781,7 @@ export default function Home()
     let votedCode = codeParam || "";
     if (!votedCode)
     {
-      const found = keysRef.current.find(k => k.id === keyId);
+      const found = keysRef.current.find(k => k.id === keyId) || usedKeysList.find(k => k.id === keyId);
       if (found?.code)
         votedCode = found.code;
     }
@@ -732,25 +799,38 @@ export default function Home()
       pendingIdsRef.current.delete(keyId);
     }, PENDING_ACTION_TTL_MS);
 
-    // Optimistic UI update
-    setKeys((prevKeys) =>
-    {
-      const updated = prevKeys.map((k) =>
+    const applyVote = (list: ChallengeKey[]) =>
+      list.map((k) =>
       {
         if (k.id === keyId)
         {
-          const newUpvotes = type === 'UP' ? k.upvotes + 1 : k.upvotes;
-          const newDownvotes = type === 'DOWN' ? k.downvotes + 1 : k.downvotes;
           return {
             ...k,
-            upvotes: newUpvotes,
-            downvotes: newDownvotes,
+            upvotes: type === 'UP' ? k.upvotes + 1 : k.upvotes,
+            downvotes: type === 'DOWN' ? k.downvotes + 1 : k.downvotes,
             userVoted: type,
           };
         }
         return k;
       });
+
+    // Optimistic UI update
+    setKeys((prevKeys) =>
+    {
+      const updated = applyVote(prevKeys);
       persistOfflineKeys(updated);
+      return updated;
+    });
+    setUsedKeysList((prev) =>
+    {
+      const existing = prev.some(k => k.id === keyId)
+        ? prev
+        : (() => {
+            const fromMain = keysRef.current.find(k => k.id === keyId);
+            return fromMain ? [fromMain, ...prev] : prev;
+          })();
+      const updated = applyVote(existing);
+      safeSet(LOCAL_STORAGE_USED_OBJECTS, JSON.stringify(updated));
       return updated;
     });
 
@@ -760,9 +840,8 @@ export default function Home()
       const rollbackVotes = getUserVotes();
       delete rollbackVotes[keyId];
       safeSet(LOCAL_STORAGE_VOTES, JSON.stringify(rollbackVotes));
-      setKeys((prevKeys) =>
-      {
-        const rolled = prevKeys.map((k) =>
+      const revertVote = (list: ChallengeKey[]) =>
+        list.map((k) =>
         {
           if (k.id === keyId)
           {
@@ -775,30 +854,41 @@ export default function Home()
           }
           return k;
         });
+
+      setKeys((prevKeys) =>
+      {
+        const rolled = revertVote(prevKeys);
         persistOfflineKeys(rolled);
+        return rolled;
+      });
+      setUsedKeysList((prev) =>
+      {
+        const rolled = revertVote(prev);
+        safeSet(LOCAL_STORAGE_USED_OBJECTS, JSON.stringify(rolled));
         return rolled;
       });
     };
 
-    // Atomic server-side vote casting
-    if (isSupabaseConfigured && supabase)
+    // Atomic server-side vote casting via API proxy
+    if (isConnectedRef.current && UUID_REGEX.test(keyId))
     {
       try
       {
-        const { error } = await supabase.rpc("cast_vote", {
-          p_key_id: keyId,
-          p_type: type,
+        const res = await fetch("/api/keys/vote", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ keyId, type }),
         });
 
-        if (error)
+        if (!res.ok)
         {
-          console.error("Supabase cast_vote error:", error);
+          console.error("/api/keys/vote failed:", res.status);
           rollbackVote();
         }
       }
       catch (err)
       {
-        console.error("Supabase cast_vote exception:", err);
+        console.error("/api/keys/vote exception:", err);
         rollbackVote();
       }
       finally
@@ -812,7 +902,7 @@ export default function Home()
       clearTimeout(pendingTimer);
       pendingIdsRef.current.delete(keyId);
     }
-  }, [getUserVotes]);
+  }, [getUserVotes, usedKeysList]);
 
   // Record a key usage/copy with 24h soft anti-spam cooldown per browser
   const recordKeyCopy = useCallback(async (keyId: string, codeParam?: string) =>
@@ -871,34 +961,41 @@ export default function Home()
       pendingIdsRef.current.delete(keyId);
     }, PENDING_ACTION_TTL_MS);
 
+    const applyCopy = (list: ChallengeKey[]) =>
+      list.map((k) => (k.id === keyId ? { ...k, copies_count: (k.copies_count || 0) + 1 } : k));
+
     // Optimistic UI update
     setKeys((prevKeys) =>
     {
-      const updated = prevKeys.map((k) =>
-      {
-        if (k.id === keyId)
-          return { ...k, copies_count: (k.copies_count || 0) + 1 };
-        return k;
-      });
+      const updated = applyCopy(prevKeys);
       persistOfflineKeys(updated);
       return updated;
     });
+    setUsedKeysList((prev) =>
+    {
+      const updated = applyCopy(prev);
+      safeSet(LOCAL_STORAGE_USED_OBJECTS, JSON.stringify(updated));
+      return updated;
+    });
+    setServerStats((prev) => (prev ? { ...prev, totalCopies: prev.totalCopies + 1 } : prev));
 
-    // Atomic server-side counter increment
-    if (isSupabaseConfigured && supabase)
+    // Atomic server-side counter increment via API proxy
+    if (isConnectedRef.current && UUID_REGEX.test(keyId))
     {
       try
       {
-        const { error } = await supabase.rpc("increment_copy", {
-          p_key_id: keyId,
+        const res = await fetch("/api/keys/copy", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ keyId }),
         });
 
-        if (error)
-          console.error("Supabase increment_copy error:", error);
+        if (!res.ok)
+          console.error("/api/keys/copy error:", res.status);
       }
       catch (err)
       {
-        console.error("Supabase increment_copy exception:", err);
+        console.error("/api/keys/copy exception:", err);
       }
       finally
       {
@@ -941,8 +1038,12 @@ export default function Home()
       safeRemove(LOCAL_STORAGE_STAGED_LEFT);
     }
 
+    const matchedKey = keysRef.current.find(k => k.id === keyId);
+    if (matchedKey)
+      rememberUsedKey(matchedKey);
+
     await recordKeyCopy(keyId, targetCode);
-  }, [recordKeyCopy]);
+  }, [recordKeyCopy, rememberUsedKey]);
 
   // Open in Nusuk stages key for confirmed use, counts toward copies, and triggers feedback upon return
   const handleOpenNusuk = useCallback((code: string, idParam?: string) =>
@@ -950,7 +1051,7 @@ export default function Home()
     setActiveFeedbackKey(null);
 
     const found = idParam
-      ? undefined
+      ? keysRef.current.find(k => k.id === idParam)
       : keysRef.current.find(k => k.code && normalizeCode(k.code) === normalizeCode(code));
     const resolvedId = idParam || found?.id;
     const keyId = resolvedId || code;
@@ -966,10 +1067,12 @@ export default function Home()
     safeSet(LOCAL_STORAGE_STAGED_LEFT, "true");
     const nextUsed = markUsed(code);
     setUsedMap(nextUsed);
+    if (found)
+      rememberUsedKey(found);
 
     if (resolvedId)
       void recordKeyCopy(resolvedId, code);
-  }, [recordKeyCopy]);
+  }, [recordKeyCopy, rememberUsedKey]);
 
   // Mark as unused sends key back to main tabs immediately
   const handleToggleUsed = useCallback((code: string) =>
@@ -999,6 +1102,8 @@ export default function Home()
     clearUsedKeys();
     setUsedMap({});
     setUsedSnapshot(new Set());
+    setUsedKeysList([]);
+    safeRemove(LOCAL_STORAGE_USED_OBJECTS);
   }, []);
 
   // Submit New Key with strict format check and case-insensitive duplicate rejection
@@ -1023,86 +1128,73 @@ export default function Home()
           : 'This key has already been added and is already active in the list!'
       };
 
-    // 2. Supabase duplicate check & insertion
-    if (isSupabaseConfigured && supabase)
+    // 2. Server-side duplicate check & insertion via API proxy
+    if (isConnectedRef.current)
     {
       try
       {
-        // Query Supabase directly in case another user added it from another device
-        const { data: existingInDb } = await supabase
-          .from("challenge_keys")
-          .select("id, code")
-          .ilike("code", cleanCode)
-          .maybeSingle();
+        const res = await fetch("/api/keys", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ code: cleanCode }),
+        });
 
-        if (existingInDb)
+        const payload = await res.json().catch(() => ({}));
+
+        if (res.status === 409 || payload?.code === "DUPLICATE")
+        {
           return {
             success: false,
             error: lang === 'ar'
               ? 'هذا الرمز تمت إضافته مسبقاً وهو موجود بالفعل في قاعدة البيانات!'
               : 'This key has already been added and is already live in the database!'
           };
-
-        // Insert into Supabase table preserving case
-        const { data: insertedData, error: insertError } = await supabase
-          .from("challenge_keys")
-          .insert([
-            {
-              code: cleanCode,
-              upvotes: 1,
-              downvotes: 0,
-              copies_count: 0,
-              is_active: true,
-            },
-          ])
-          .select()
-          .single();
-
-        if (insertError)
-        {
-          if (
-            insertError.code === "23505" ||
-            insertError.message?.toLowerCase().includes("duplicate") ||
-            insertError.message?.toLowerCase().includes("unique")
-          )
-            return {
-              success: false,
-              error: lang === 'ar'
-                ? 'هذا الرمز تمت إضافته مسبقاً وهو موجود بالفعل!'
-                : 'This key has already been added and is already present!'
-            };
-
-          return {
-            success: false,
-            error: insertError.message || (lang === 'ar' ? 'فشل حفظ الرمز في قاعدة البيانات' : 'Failed to save key to database')
-          };
         }
 
-        // Add to local state with Supabase ID
-        const newKey: ChallengeKey = {
-          id: insertedData?.id || ("key-" + Date.now()),
-          code: cleanCode,
-          upvotes: 1,
-          downvotes: 0,
-          copies_count: 0,
-          is_active: true,
-          created_at: insertedData?.created_at || new Date().toISOString(),
-          last_verified_at: new Date().toISOString(),
-          userVoted: 'UP',
-        };
+        if (!res.ok)
+        {
+          if (res.status !== 503)
+          {
+            return {
+              success: false,
+              error: payload?.error || (lang === 'ar' ? 'فشل حفظ الرمز في قاعدة البيانات' : 'Failed to save key to database')
+            };
+          }
+        }
+        else
+        {
+          const insertedData = payload?.key;
+          const newKey: ChallengeKey = {
+            id: insertedData?.id || ("key-" + Date.now()),
+            code: insertedData?.code || cleanCode,
+            upvotes: 1,
+            downvotes: 0,
+            copies_count: 0,
+            is_active: true,
+            created_at: insertedData?.created_at || new Date().toISOString(),
+            last_verified_at: insertedData?.last_verified_at || new Date().toISOString(),
+            userVoted: 'UP',
+          };
 
-        locallyAddedRef.current.set(newKey.id, Date.now());
-        setKeys((prev) => [newKey, ...prev]);
+          locallyAddedRef.current.set(newKey.id, Date.now());
+          setKeys((prev) => dedupeById([newKey, ...prev]));
+          setTotalMatchingCount((prev) => prev + 1);
+          setServerStats((prev) =>
+            prev
+              ? { ...prev, totalKeys: prev.totalKeys + 1, activeKeys: prev.activeKeys + 1 }
+              : prev
+          );
 
-        const userVotes = getUserVotes();
-        userVotes[newKey.id] = 'UP';
-        safeSet(LOCAL_STORAGE_VOTES, JSON.stringify(userVotes));
+          const userVotes = getUserVotes();
+          userVotes[newKey.id] = 'UP';
+          safeSet(LOCAL_STORAGE_VOTES, JSON.stringify(userVotes));
 
-        return { success: true };
+          return { success: true };
+        }
       }
       catch (err: any)
       {
-        console.error("Supabase submission exception:", err);
+        console.error("/api/keys submission exception:", err);
         return {
           success: false,
           error: err?.message || (lang === 'ar' ? 'حدث خطأ في الاتصال بقاعدة البيانات' : 'Database connection error')
@@ -1138,17 +1230,16 @@ export default function Home()
     return { success: true };
   };
 
-  // Filter & Search Logic
+  // Filter & Search Logic (used tab + immediate client polish on top of server pagination)
   const filteredKeys = useMemo(() =>
   {
-    let list = [...keys];
     const hasSearch = searchQuery.trim().length > 0;
     const q = normalizeNumerals(searchQuery.toLowerCase().trim());
 
     if (activeTab === "used")
     {
-      // Show all keys that are in usedMap
-      list = list.filter(k => Boolean(k?.code && usedMap[normalizeCode(k.code)]));
+      // Combine synced used keys with any in-memory keys matching usedMap
+      let list = dedupeById([...usedKeysList, ...keys]).filter(k => Boolean(k?.code && usedMap[normalizeCode(k.code)]));
 
       if (hasSearch)
         list = list.filter(k => Boolean(k?.code && k.code.toLowerCase().includes(q)));
@@ -1166,7 +1257,6 @@ export default function Home()
       }
       else
       {
-        // Sort: most recently used first
         list.sort((a, b) =>
         {
           const timeA = (a?.code && usedMap[normalizeCode(a.code)]) || 0;
@@ -1178,17 +1268,29 @@ export default function Home()
       return list;
     }
 
-    // keep verified tab showing all verified keys even after use; hide used keys in other main tabs unless searching
+    let list = [...keys];
+
+    if (isConnectedToApi)
+    {
+      // Server already handles tab, sort, and debounced search across full DB.
+      // Hide previously used keys on standard non-search tabs, and apply instant local filter during debounce window.
+      if (!hasSearch && activeTab !== "verified")
+        list = list.filter(k => Boolean(k?.code && !usedSnapshot.has(normalizeCode(k.code))));
+      else if (hasSearch && searchQuery.trim() !== debouncedSearch)
+        list = list.filter(k => Boolean(k?.code && k.code.toLowerCase().includes(q)));
+
+      return list;
+    }
+
+    // Offline / demo fallback: full local filter & sort
     if (hasSearch)
       list = list.filter(k => Boolean(k?.code && k.code.toLowerCase().includes(q)));
     else if (activeTab !== "verified")
       list = list.filter(k => Boolean(k?.code && !usedSnapshot.has(normalizeCode(k.code))));
 
-    // Tabs
     if (activeTab === "verified")
       list = list.filter(k => getKeyStatus(k) === "verified");
 
-    // Apply active SortOption across all standard tabs
     list.sort((a, b) =>
     {
       if (sortBy === "copies")
@@ -1206,14 +1308,13 @@ export default function Home()
           return rateB - rateA;
         return (b.upvotes || 0) - (a.upvotes || 0);
       }
-      // 'newest' (default)
       const timeA = a?.created_at ? new Date(a.created_at).getTime() || 0 : 0;
       const timeB = b?.created_at ? new Date(b.created_at).getTime() || 0 : 0;
       return timeB - timeA;
     });
 
     return list;
-  }, [keys, searchQuery, activeTab, sortBy, usedMap, usedSnapshot]);
+  }, [keys, usedKeysList, searchQuery, debouncedSearch, isConnectedToApi, activeTab, sortBy, usedMap, usedSnapshot]);
 
   // Derived counts for used keys
   const usedCount = useMemo(() =>
@@ -1223,11 +1324,15 @@ export default function Home()
 
   const hasUnvotedUsedKeys = useMemo(() =>
   {
-    return keys.some(k => Boolean(usedMap[normalizeCode(k.code)]) && !k.userVoted);
-  }, [keys, usedMap]);
+    const pool = dedupeById([...usedKeysList, ...keys]);
+    return pool.some(k => Boolean(usedMap[normalizeCode(k.code)]) && !k.userVoted);
+  }, [keys, usedKeysList, usedMap]);
 
-  // Exact Real-Time Statistics Calculation (Strict math, zero hallucination)
+  // Exact Real-Time Statistics Calculation (backed by /api/stats when connected)
   const stats: Stats = useMemo(() => {
+    if (serverStats)
+      return serverStats;
+
     const totalKeys = keys.length;
     const totalCopies = keys.reduce((acc, k) => acc + (k.copies_count || 0), 0);
     const totalUpvotes = keys.reduce((acc, k) => acc + (k.upvotes || 0), 0);
@@ -1242,7 +1347,7 @@ export default function Home()
       totalCopies,
       successRate,
     };
-  }, [keys]);
+  }, [serverStats, keys]);
 
   return (
     <MotionConfig reducedMotion="user">
@@ -1260,7 +1365,7 @@ export default function Home()
           <Hero
             lang={lang}
             stats={stats}
-            isConnectedToSupabase={isSupabaseConfigured}
+            isConnectedToSupabase={isConnectedToApi}
             onOpenSubmit={handleOpenSubmitModal}
             onOpenInfo={handleOpenInfoModal}
           />
@@ -1268,6 +1373,10 @@ export default function Home()
           <KeyGrid
             items={filteredKeys}
             isLoading={isLoading}
+            totalCount={activeTab === "used" ? filteredKeys.length : totalMatchingCount}
+            hasMore={activeTab === "used" ? false : hasMore}
+            isLoadingMore={isLoadingMore}
+            isCapped={isCapped}
             lang={lang}
             searchQuery={searchQuery}
             activeTab={activeTab}
@@ -1279,6 +1388,7 @@ export default function Home()
             onSearchChange={setSearchQuery}
             onTabChange={handleTabChange}
             onSortChange={setSortBy}
+            onLoadMore={isConnectedToApi ? handleLoadMore : undefined}
             onVote={handleVote}
             onCopy={handleCopy}
             onOpenSubmit={handleOpenSubmitModal}
