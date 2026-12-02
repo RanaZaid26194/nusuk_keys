@@ -814,32 +814,18 @@ export default function Home()
     }
   }, [getUserVotes]);
 
-  // Copy Count Increment with Soft Anti-Spam
-  const handleCopy = useCallback(async (keyId: string, codeParam?: string) =>
+  // Record a key usage/copy with 24h soft anti-spam cooldown per browser
+  const recordKeyCopy = useCallback(async (keyId: string, codeParam?: string) =>
   {
+    if (!keyId)
+      return;
+
     let targetCode = codeParam || "";
     if (!targetCode)
     {
       const found = keysRef.current.find(k => k.id === keyId);
       if (found?.code)
         targetCode = found.code;
-    }
-
-    // Dismiss old dock immediately if user copies another key
-    setActiveFeedbackKey(null);
-
-    // Stage this key: confirmed used and prompted for feedback only when user leaves app
-    if (targetCode)
-    {
-      const staged = {
-        id: keyId,
-        code: targetCode,
-        stagedAt: Date.now(),
-      };
-      stagedKeyRef.current = staged;
-      hasLeftSinceStagedRef.current = false;
-      safeSet(LOCAL_STORAGE_STAGED_FEEDBACK, JSON.stringify(staged));
-      safeRemove(LOCAL_STORAGE_STAGED_LEFT);
     }
 
     // Soft anti-spam: count only once per key per 24 hours per browser
@@ -927,13 +913,47 @@ export default function Home()
     }
   }, []);
 
-  // Open in Nusuk stages key for confirmed use and feedback upon return
-  const handleOpenNusuk = useCallback((code: string) =>
+  // Copy Count Increment with Soft Anti-Spam
+  const handleCopy = useCallback(async (keyId: string, codeParam?: string) =>
+  {
+    let targetCode = codeParam || "";
+    if (!targetCode)
+    {
+      const found = keysRef.current.find(k => k.id === keyId);
+      if (found?.code)
+        targetCode = found.code;
+    }
+
+    // Dismiss old dock immediately if user copies another key
+    setActiveFeedbackKey(null);
+
+    // Stage this key: confirmed used and prompted for feedback only when user leaves app
+    if (targetCode)
+    {
+      const staged = {
+        id: keyId,
+        code: targetCode,
+        stagedAt: Date.now(),
+      };
+      stagedKeyRef.current = staged;
+      hasLeftSinceStagedRef.current = false;
+      safeSet(LOCAL_STORAGE_STAGED_FEEDBACK, JSON.stringify(staged));
+      safeRemove(LOCAL_STORAGE_STAGED_LEFT);
+    }
+
+    await recordKeyCopy(keyId, targetCode);
+  }, [recordKeyCopy]);
+
+  // Open in Nusuk stages key for confirmed use, counts toward copies, and triggers feedback upon return
+  const handleOpenNusuk = useCallback((code: string, idParam?: string) =>
   {
     setActiveFeedbackKey(null);
 
-    const found = keysRef.current.find(k => k.code && k.code.trim().toUpperCase() === code.trim().toUpperCase());
-    const keyId = found?.id || code;
+    const found = idParam
+      ? undefined
+      : keysRef.current.find(k => k.code && normalizeCode(k.code) === normalizeCode(code));
+    const resolvedId = idParam || found?.id;
+    const keyId = resolvedId || code;
 
     const staged = {
       id: keyId,
@@ -946,7 +966,10 @@ export default function Home()
     safeSet(LOCAL_STORAGE_STAGED_LEFT, "true");
     const nextUsed = markUsed(code);
     setUsedMap(nextUsed);
-  }, []);
+
+    if (resolvedId)
+      void recordKeyCopy(resolvedId, code);
+  }, [recordKeyCopy]);
 
   // Mark as unused sends key back to main tabs immediately
   const handleToggleUsed = useCallback((code: string) =>

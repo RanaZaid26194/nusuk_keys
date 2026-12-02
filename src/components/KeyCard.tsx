@@ -21,7 +21,7 @@ interface KeyCardProps
   isUsed?: boolean;
   onVote: (id: string, type: 'UP' | 'DOWN', code?: string) => void;
   onCopy: (id: string, code?: string) => void;
-  onOpenNusuk?: (code: string) => void;
+  onOpenNusuk?: (code: string, id?: string) => void;
   onToggleUsed?: (code: string) => void;
 }
 
@@ -559,7 +559,7 @@ const KeyCardComponent: React.FC<KeyCardProps> = ({
                 setTimeout(() => {
                   setOpeningNusuk(false);
                 }, 2000);
-                onOpenNusuk?.(item.code);
+                onOpenNusuk?.(item.code, item.id);
               }}
               whileHover={{ x: isAr ? -3 : 3 }}
               className="group/link flex items-center gap-1.5 text-xs text-zinc-600 hover:text-emerald-600 dark:text-zinc-400 dark:hover:text-emerald-400 transition-colors"

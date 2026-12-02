@@ -27,7 +27,7 @@ interface KeyGridProps
   onVote: (id: string, type: 'UP' | 'DOWN', code?: string) => void;
   onCopy: (id: string, code?: string) => void;
   onOpenSubmit: () => void;
-  onOpenNusuk?: (code: string) => void;
+  onOpenNusuk?: (code: string, id?: string) => void;
   onToggleUsed?: (code: string) => void;
   onClearUsed?: () => void;
 }
