@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { AlertTriangle, RefreshCw, Home, ShieldAlert } from "lucide-react";
 import { playHapticSound } from "@/lib/audio";
@@ -14,6 +15,7 @@ interface ErrorProps
 
 export default function ErrorBoundary({ error, reset }: ErrorProps)
 {
+  const router = useRouter();
   const [lang, setLang] = useState<"en" | "ar">("en");
   const [showDetails, setShowDetails] = useState(false);
 
@@ -38,7 +40,7 @@ export default function ErrorBoundary({ error, reset }: ErrorProps)
   const handleGoHome = () =>
   {
     playHapticSound('click');
-    window.location.href = "/";
+    router.push("/");
   };
 
   return (

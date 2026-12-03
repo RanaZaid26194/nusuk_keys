@@ -378,7 +378,14 @@ export default function Home()
       });
 
       if (!res.ok)
+      {
+        if (res.status === 429 || res.status === 403)
+        {
+          // Preserve existing real keys rather than reverting to offline demo keys on rate-limit
+          return;
+        }
         throw new Error(`API status ${res.status}`);
+      }
 
       const payload = await res.json();
       const configured = Boolean(payload?.configured);
