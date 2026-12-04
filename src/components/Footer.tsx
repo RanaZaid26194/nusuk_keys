@@ -1,10 +1,11 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { Shield, ExternalLink, Github, Flag } from "lucide-react";
+import { Shield, ExternalLink, Github, Flag, Share2, Check } from "lucide-react";
 import { Language } from "@/lib/types";
 import { translations } from "@/lib/translations";
 import { isRtlLanguage, getLangFontClass } from "@/lib/i18n";
+import { shareNusukSite } from "@/lib/shareSite";
 import { checkReportRateLimit, recordReportRateLimit } from "@/lib/security";
 import { playHapticSound } from "@/lib/audio";
 import { Tooltip } from "./Tooltip";
@@ -18,6 +19,7 @@ const FooterComponent: React.FC<FooterProps> = ({ lang }) =>
   const [syncTime, setSyncTime] = useState<string>("Live");
   const [cooldown, setCooldown] = useState<number>(0);
   const [showWarning, setShowWarning] = useState<boolean>(false);
+  const [siteShared, setSiteShared] = useState<boolean>(false);
   const t = translations[lang];
   const isRtl = isRtlLanguage(lang);
   const langFont = getLangFontClass(lang);
@@ -150,6 +152,40 @@ const FooterComponent: React.FC<FooterProps> = ({ lang }) =>
                 </div>
               )}
             </div>
+
+            {/* 1-Tap Mobile / WhatsApp Site Share */}
+            <Tooltip
+              content={t.shareSite.tooltip}
+              position="top"
+              align={isRtl ? "start" : "end"}
+              dotColor="emerald"
+            >
+              <button
+                type="button"
+                onClick={async () => {
+                  playHapticSound("click");
+                  const outcome = await shareNusukSite(lang, "footer");
+                  if (outcome === "copied" || outcome === "shared")
+                  {
+                    setSiteShared(true);
+                    setTimeout(() => setSiteShared(false), 2400);
+                  }
+                }}
+                className={`group flex items-center gap-1.5 text-xs transition-colors cursor-pointer ${
+                  siteShared
+                    ? "text-emerald-600 dark:text-emerald-400 font-semibold"
+                    : "text-zinc-600 hover:text-emerald-600 dark:text-zinc-400 dark:hover:text-emerald-400"
+                }`}
+                aria-label={t.shareSite.buttonLabel}
+              >
+                {siteShared ? (
+                  <Check className="w-3.5 h-3.5 text-emerald-500" />
+                ) : (
+                  <Share2 className="w-3.5 h-3.5 opacity-80 group-hover:opacity-100 text-emerald-600 dark:text-emerald-400" />
+                )}
+                <span className={langFont}>{siteShared ? t.shareSite.copiedLabel : t.shareSite.footerLabel}</span>
+              </button>
+            </Tooltip>
 
             {/* GitHub Repo */}
             <Tooltip

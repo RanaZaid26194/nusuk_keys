@@ -2,10 +2,11 @@
 
 import React, { useEffect, useRef, useState, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { X, HeartHandshake, BookOpen, Quote } from "lucide-react";
+import { X, HeartHandshake, BookOpen, Quote, Share2, Check } from "lucide-react";
 import { Language } from "@/lib/types";
 import { translations } from "@/lib/translations";
 import { getLangFontClass } from "@/lib/i18n";
+import { shareNusukSite } from "@/lib/shareSite";
 import { playHapticSound } from "@/lib/audio";
 
 interface InfoModalProps
@@ -24,6 +25,7 @@ export const InfoModal: React.FC<InfoModalProps> = ({
 }) =>
 {
   const [internalIsOpen, setInternalIsOpen] = useState(false);
+  const [siteShared, setSiteShared] = useState(false);
   const isOpen = propIsOpen || internalIsOpen;
 
   useEffect(() =>
@@ -243,28 +245,54 @@ export const InfoModal: React.FC<InfoModalProps> = ({
             </p>
 
             {/* Action Buttons with Spring Feedback */}
-            <div className="flex items-center justify-end gap-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2.5">
               <motion.button
                 type="button"
-                onClick={handleClose}
+                onClick={async () => {
+                  playHapticSound("click");
+                  const outcome = await shareNusukSite(lang, "info_modal");
+                  if (outcome === "copied" || outcome === "shared")
+                  {
+                    setSiteShared(true);
+                    setTimeout(() => setSiteShared(false), 2400);
+                  }
+                }}
                 whileHover={{ scale: 1.03 }}
                 whileTap={{ scale: 0.96 }}
                 transition={{ duration: 0.16, ease: "easeOut" }}
-                className={`px-4 py-2 rounded-xl bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-300 text-xs sm:text-sm font-medium transition-colors ${langFont}`}
+                className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border text-xs sm:text-sm font-medium transition-colors cursor-pointer ${
+                  siteShared
+                    ? "bg-emerald-500/12 border-emerald-500/40 text-emerald-700 dark:text-emerald-300"
+                    : "bg-zinc-50 hover:bg-zinc-100 dark:bg-zinc-800/70 dark:hover:bg-zinc-800 border-zinc-200 dark:border-zinc-700 text-zinc-700 dark:text-zinc-200"
+                } ${langFont}`}
               >
-                {t.hook.close}
+                {siteShared ? <Check className="w-3.5 h-3.5 text-emerald-500 flex-shrink-0" /> : <Share2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 flex-shrink-0" />}
+                <span>{siteShared ? t.shareSite.copiedLabel : t.shareSite.buttonLabel}</span>
               </motion.button>
 
-              <motion.button
-                type="button"
-                onClick={handleActionSubmit}
-                whileHover={{ scale: 1.04 }}
-                whileTap={{ scale: 0.95 }}
-                transition={{ duration: 0.16, ease: "easeOut" }}
-                className={`px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-semibold transition-colors shadow-sm ${langFont}`}
-              >
-                {t.shareCodeBtn}
-              </motion.button>
+              <div className="flex items-center gap-2 ms-auto">
+                <motion.button
+                  type="button"
+                  onClick={handleClose}
+                  whileHover={{ scale: 1.03 }}
+                  whileTap={{ scale: 0.96 }}
+                  transition={{ duration: 0.16, ease: "easeOut" }}
+                  className={`px-4 py-2 rounded-xl bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-300 text-xs sm:text-sm font-medium transition-colors ${langFont}`}
+                >
+                  {t.hook.close}
+                </motion.button>
+
+                <motion.button
+                  type="button"
+                  onClick={handleActionSubmit}
+                  whileHover={{ scale: 1.04 }}
+                  whileTap={{ scale: 0.95 }}
+                  transition={{ duration: 0.16, ease: "easeOut" }}
+                  className={`px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-semibold transition-colors shadow-sm ${langFont}`}
+                >
+                  {t.shareCodeBtn}
+                </motion.button>
+              </div>
             </div>
           </div>
         </div>

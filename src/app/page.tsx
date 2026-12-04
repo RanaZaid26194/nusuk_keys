@@ -22,6 +22,7 @@ import { loadUsedKeys, markUsed, unmarkUsed, clearUsedKeys, normalizeCode, STORA
 import { isValidKey, normalizeNumerals } from "@/lib/keyFormat";
 import { translations } from "@/lib/translations";
 import { isValidLanguage, isRtlLanguage, getLangFontClass, detectBrowserLanguage } from "@/lib/i18n";
+import { trackKeyCopy, trackKeyVote, trackKeySubmit, trackLanguageSwitch } from "@/lib/analytics";
 import { playHapticSound } from "@/lib/audio";
 import { safeGet, safeSet, safeRemove } from "@/lib/safeStorage";
 
@@ -707,6 +708,8 @@ export default function Home()
     if (newLang === lang)
       return;
 
+    trackLanguageSwitch(lang, newLang);
+
     if (langTimer1Ref.current)
       clearTimeout(langTimer1Ref.current);
     if (langTimer2Ref.current)
@@ -804,6 +807,7 @@ export default function Home()
 
     userVotes[keyId] = type;
     safeSet(LOCAL_STORAGE_VOTES, JSON.stringify(userVotes));
+    trackKeyVote(lang, type);
 
     let votedCode = codeParam || "";
     if (!votedCode)
@@ -929,7 +933,7 @@ export default function Home()
       clearTimeout(pendingTimer);
       pendingIdsRef.current.delete(keyId);
     }
-  }, [getUserVotes, usedKeysList]);
+  }, [getUserVotes, lang, usedKeysList]);
 
   // Record a key usage/copy with 24h soft anti-spam cooldown per browser
   const recordKeyCopy = useCallback(async (keyId: string, codeParam?: string) =>
@@ -1069,13 +1073,15 @@ export default function Home()
     if (matchedKey)
       rememberUsedKey(matchedKey);
 
+    trackKeyCopy(lang, "copy");
     await recordKeyCopy(keyId, targetCode);
-  }, [recordKeyCopy, rememberUsedKey]);
+  }, [lang, recordKeyCopy, rememberUsedKey]);
 
   // Open in Nusuk stages key for confirmed use, counts toward copies, and triggers feedback upon return
   const handleOpenNusuk = useCallback((code: string, idParam?: string) =>
   {
     setActiveFeedbackKey(null);
+    trackKeyCopy(lang, "nusuk_link");
 
     const found = idParam
       ? keysRef.current.find(k => k.id === idParam)
@@ -1099,7 +1105,7 @@ export default function Home()
 
     if (resolvedId)
       void recordKeyCopy(resolvedId, code);
-  }, [recordKeyCopy, rememberUsedKey]);
+  }, [lang, recordKeyCopy, rememberUsedKey]);
 
   // Mark as unused sends key back to main tabs immediately
   const handleToggleUsed = useCallback((code: string) =>
@@ -1140,18 +1146,24 @@ export default function Home()
 
     // 0. strict format validation first before any duplicate check or network call
     if (!isValidKey(cleanCode))
+    {
+      trackKeySubmit(lang, "error");
       return {
         success: false,
         error: translations[lang].modal.errorFormat
       };
+    }
 
     // 1. Instant local duplicate rejection (case-insensitive)
     const isLocalDuplicate = keysRef.current.some(k => Boolean(k?.code && k.code.trim().toUpperCase() === cleanCode.toUpperCase()));
     if (isLocalDuplicate)
+    {
+      trackKeySubmit(lang, "duplicate");
       return {
         success: false,
         error: translations[lang].modal.errorAlreadyActive
       };
+    }
 
     // 2. Server-side duplicate check & insertion via API proxy
     if (isConnectedRef.current)
@@ -1168,6 +1180,7 @@ export default function Home()
 
         if (res.status === 409 || payload?.code === "DUPLICATE")
         {
+          trackKeySubmit(lang, "duplicate");
           return {
             success: false,
             error: translations[lang].modal.errorAlreadyInDb
@@ -1178,6 +1191,7 @@ export default function Home()
         {
           if (res.status !== 503)
           {
+            trackKeySubmit(lang, "error");
             return {
               success: false,
               error: payload?.error || translations[lang].modal.errorSaveFailed
@@ -1212,12 +1226,14 @@ export default function Home()
           userVotes[newKey.id] = 'UP';
           safeSet(LOCAL_STORAGE_VOTES, JSON.stringify(userVotes));
 
+          trackKeySubmit(lang, "success");
           return { success: true };
         }
       }
       catch (err: any)
       {
         console.error("/api/keys submission exception:", err);
+        trackKeySubmit(lang, "error");
         return {
           success: false,
           error: err?.message || translations[lang].modal.errorDbConnection
@@ -1250,6 +1266,7 @@ export default function Home()
     userVotes[newKey.id] = 'UP';
     safeSet(LOCAL_STORAGE_VOTES, JSON.stringify(userVotes));
 
+    trackKeySubmit(lang, "success");
     return { success: true };
   };
 

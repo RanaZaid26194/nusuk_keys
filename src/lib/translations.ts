@@ -183,6 +183,14 @@ const en = {
     reportCooldown: "Please wait {s}s before reporting another key.",
     waitSeconds: "Wait {s}s",
   },
+  shareSite: {
+    buttonLabel: "Invite Pilgrims",
+    footerLabel: "Share Site",
+    copiedLabel: "Invite Copied!",
+    tooltip: "Share site with fellow pilgrims on WhatsApp",
+    shareTitle: "Nusuk Keys — Free Verified Umrah Challenge Keys",
+    shareText: "🌙 Free verified Nusuk Umrah Challenge referral keys (NG- codes) updated live! Copy a working key or share yours as Sadaqah Jariyah:",
+  },
   reportModal: {
     title: "Report a Broken Key",
     subtitle: "Help keep the Nusuk Keys directory clean and verified by reporting expired or broken keys.",
@@ -449,6 +457,14 @@ const ar: TranslationShape = {
     reportCooldown: "يرجى الانتظار {s} ثانية قبل إرسال بلاغ آخر.",
     waitSeconds: "انتظر {s} ث",
   },
+  shareSite: {
+    buttonLabel: "دعوة المعتمرين",
+    footerLabel: "مشاركة الموقع",
+    copiedLabel: "تم نسخ الدعوة!",
+    tooltip: "شارك الموقع مع المعتمرين عبر واتساب",
+    shareTitle: "مفاتيح نسك — دليل رموز تحدي نسك المجاني",
+    shareText: "🌙 مفاتيح تحدي نسك للعمرة مجاناً ومحدّثة لحظياً! انسخ رمزاً موثوقاً أو شارك رمزك كصدقة جارية لضيوف الرحمن:",
+  },
   reportModal: {
     title: "الإبلاغ عن مفتاح غير صالح",
     subtitle: "ساعد في الحفاظ على دقة دليل مفاتيح نسك بالإبلاغ عن المفاتيح المنتهية أو المعطلة.",
@@ -713,6 +729,14 @@ const id: TranslationShape = {
     reportCooldown: "Mohon tunggu {s} detik sebelum mengirim laporan lagi.",
     waitSeconds: "Tunggu {s} dtk",
   },
+  shareSite: {
+    buttonLabel: "Bagikan Situs",
+    footerLabel: "Bagikan Situs",
+    copiedLabel: "Tautan Disalin!",
+    tooltip: "Bagikan ke sesama jemaah lewat WhatsApp",
+    shareTitle: "Nusuk Keys — Kode Referral Tantangan Umrah Gratis",
+    shareText: "🌙 Kumpulan kunci tantangan Umrah Nusuk (kode NG-) terverifikasi & gratis! Salin kode aktif atau bagikan kode Anda sebagai sedekah jariyah:",
+  },
   reportModal: {
     title: "Laporkan Kunci Bermasalah",
     subtitle: "Bantu jaga direktori Nusuk Keys tetap bersih dengan melaporkan kode yang tidak berlaku.",
@@ -976,6 +1000,14 @@ const bn: TranslationShape = {
     reportTooltip: "মেয়াদোত্তীর্ণ বা ভুল কী রিপোর্ট করুন",
     reportCooldown: "আরেকটি রিপোর্ট করার আগে অনুগ্রহ করে {s} সেকেন্ড অপেক্ষা করুন।",
     waitSeconds: "অপেক্ষা {s} সে.",
+  },
+  shareSite: {
+    buttonLabel: "সাইট শেয়ার করুন",
+    footerLabel: "সাইট শেয়ার",
+    copiedLabel: "লিঙ্ক কপি হয়েছে!",
+    tooltip: "সহযাত্রীদের সাথে হোয়াটসঅ্যাপে শেয়ার করুন",
+    shareTitle: "নুসুক কীজ — ফ্রি যাচাইকৃত ওমরাহ চ্যালেঞ্জ কী",
+    shareText: "🌙 ওমরাহ যাত্রীদের জন্য ফ্রি ও যাচাইকৃত নুসুক চ্যালেঞ্জ কী (NG- কোড)! সক্রিয় কোড কপি করুন অথবা সদকায়ে জারিয়াহ হিসেবে নিজের কোড শেয়ার করুন:",
   },
   reportModal: {
     title: "অকার্যকর কী রিপোর্ট করুন",
