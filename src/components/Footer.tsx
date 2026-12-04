@@ -4,6 +4,7 @@ import React, { useState, useEffect } from "react";
 import { Shield, ExternalLink, Github, Flag } from "lucide-react";
 import { Language } from "@/lib/types";
 import { translations } from "@/lib/translations";
+import { isRtlLanguage, getLangFontClass } from "@/lib/i18n";
 import { checkReportRateLimit, recordReportRateLimit } from "@/lib/security";
 import { playHapticSound } from "@/lib/audio";
 import { Tooltip } from "./Tooltip";
@@ -18,19 +19,21 @@ const FooterComponent: React.FC<FooterProps> = ({ lang }) =>
   const [cooldown, setCooldown] = useState<number>(0);
   const [showWarning, setShowWarning] = useState<boolean>(false);
   const t = translations[lang];
-  const isAr = lang === "ar";
+  const isRtl = isRtlLanguage(lang);
+  const langFont = getLangFontClass(lang);
 
   useEffect(() =>
   {
     const updateTime = () =>
     {
       const now = new Date();
-      setSyncTime(now.toLocaleTimeString(isAr ? 'ar-SA' : 'en-US', { hour: '2-digit', minute: '2-digit' }));
+      const locale = lang === 'ar' ? 'ar-SA' : lang === 'id' ? 'id-ID' : lang === 'bn' ? 'bn-BD' : 'en-US';
+      setSyncTime(now.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' }));
     };
     updateTime();
     const interval = setInterval(updateTime, 60000);
     return () => clearInterval(interval);
-  }, [isAr]);
+  }, [lang]);
 
   // Sync remaining cooldown on mount
   useEffect(() =>
@@ -79,20 +82,20 @@ const FooterComponent: React.FC<FooterProps> = ({ lang }) =>
   return (
     <footer className="w-full border-t border-zinc-200/80 dark:border-zinc-800/80 bg-zinc-100/70 dark:bg-zinc-950 py-8 px-4 sm:px-6 lg:px-8 mt-auto transition-colors pb-[max(5.5rem,calc(env(safe-area-inset-bottom)+4.5rem))] sm:pb-8">
       <div className="max-w-7xl mx-auto flex flex-col gap-5">
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left">
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-start">
           {/* Disclaimer */}
           <div className="flex items-center gap-2 text-xs text-zinc-600 dark:text-zinc-500 max-w-2xl">
             <Shield className="w-4 h-4 text-zinc-500 dark:text-zinc-400 flex-shrink-0" />
-            <p className={isAr ? "font-arabic" : ""}>{t.footer.disclaimer}</p>
+            <p className={langFont}>{t.footer.disclaimer}</p>
           </div>
 
           {/* Quick Actions & Live Sync Indicator */}
           <div className="flex items-center flex-wrap justify-center gap-3 sm:gap-4 text-xs">
             {/* Live Sync Status with custom tooltip */}
             <Tooltip
-              content={isAr ? "تزامن مباشر مع قاعدة بيانات Supabase" : "Real-time updates via Supabase"}
+              content={t.footer.liveSyncTooltip}
               position="top"
-              align={isAr ? "end" : "start"}
+              align={isRtl ? "end" : "start"}
               dotColor="emerald"
             >
               <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-zinc-200/60 dark:bg-zinc-900 border border-zinc-300/60 dark:border-zinc-800 text-[11px] text-zinc-700 dark:text-zinc-300 cursor-default">
@@ -100,8 +103,8 @@ const FooterComponent: React.FC<FooterProps> = ({ lang }) =>
                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
                   <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
                 </span>
-                <span className={isAr ? "font-arabic" : ""}>
-                  {t.footer.lastSync || "Live sync"}: <span className="font-mono">{syncTime}</span>
+                <span className={langFont}>
+                  {t.footer.lastSync}: <span className="font-mono">{syncTime}</span>
                 </span>
               </div>
             </Tooltip>
@@ -111,11 +114,11 @@ const FooterComponent: React.FC<FooterProps> = ({ lang }) =>
               <Tooltip
                 content={
                   cooldown > 0
-                    ? (t.footer.reportCooldown || "Please wait {s}s before reporting another key.").replace("{s}", cooldown.toString())
-                    : (isAr ? "الإبلاغ عن رمز منتهي أو غير صالح للدعم" : "Report an expired or invalid key")
+                    ? t.footer.reportCooldown.replace("{s}", cooldown.toString())
+                    : t.footer.reportTooltip
                 }
                 position="top"
-                align={isAr ? "start" : "end"}
+                align={isRtl ? "start" : "end"}
                 dotColor={cooldown > 0 ? "amber" : "none"}
               >
                 <button
@@ -126,13 +129,13 @@ const FooterComponent: React.FC<FooterProps> = ({ lang }) =>
                       ? "text-amber-600 dark:text-amber-400"
                       : "text-zinc-600 hover:text-rose-600 dark:text-zinc-400 dark:hover:text-rose-400"
                   }`}
-                  aria-label={t.footer.reportBroken || "Report a broken key"}
+                  aria-label={t.footer.reportBroken}
                 >
                   <Flag className={`w-3.5 h-3.5 transition-colors ${cooldown > 0 ? "text-amber-500 animate-pulse" : "text-zinc-400 group-hover:text-rose-500"}`} />
-                  <span className={isAr ? "font-arabic" : ""}>
+                  <span className={langFont}>
                     {cooldown > 0
-                      ? (isAr ? `انتظر ${cooldown} ث` : `Wait ${cooldown}s`)
-                      : (t.footer.reportBroken || "Report broken key")}
+                      ? t.footer.waitSeconds.replace("{s}", cooldown.toString())
+                      : t.footer.reportBroken}
                   </span>
                 </button>
               </Tooltip>
@@ -141,36 +144,36 @@ const FooterComponent: React.FC<FooterProps> = ({ lang }) =>
               {showWarning && (
                 <div
                   role="alert"
-                  className="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 px-4 py-2 text-xs font-medium rounded-xl bg-zinc-900/95 dark:bg-zinc-800/95 text-amber-300 border border-amber-500/40 shadow-2xl backdrop-blur-md max-w-[calc(100vw-2rem)] w-max text-center pointer-events-none animate-in fade-in slide-in-from-bottom-2"
+                  className={`fixed bottom-24 left-1/2 -translate-x-1/2 z-50 px-4 py-2 text-xs font-medium rounded-xl bg-zinc-900/95 dark:bg-zinc-800/95 text-amber-300 border border-amber-500/40 shadow-2xl backdrop-blur-md max-w-[calc(100vw-2rem)] w-max text-center pointer-events-none animate-in fade-in slide-in-from-bottom-2 ${langFont}`}
                 >
-                  {t.footer.reportCooldown?.replace("{s}", cooldown.toString()) || `Wait ${cooldown}s before reporting another key.`}
+                  {t.footer.reportCooldown.replace("{s}", cooldown.toString())}
                 </div>
               )}
             </div>
 
             {/* GitHub Repo */}
             <Tooltip
-              content={isAr ? "استعراض الكود المصدري على GitHub" : "View source code on GitHub"}
+              content={t.footer.githubTooltip}
               position="top"
-              align={isAr ? "start" : "end"}
+              align={isRtl ? "start" : "end"}
             >
               <a
                 href="https://github.com/RanaZaid26194/nusuk_keys"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="group flex items-center gap-1.5 text-xs text-zinc-600 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-white transition-colors"
-                aria-label={t.footer.github || "GitHub Repository"}
+                aria-label={t.footer.github}
               >
                 <Github className="w-3.5 h-3.5 opacity-80 group-hover:opacity-100" />
-                <span>{t.footer.github || "GitHub"}</span>
+                <span className={langFont}>{t.footer.github}</span>
               </a>
             </Tooltip>
 
             {/* Official Nusuk Portal Link */}
             <Tooltip
-              content={isAr ? "بوابة منصة خدمات نسك الرسمية" : "Official Saudi Nusuk Platform Portal"}
+              content={t.footer.nusukTooltip}
               position="top"
-              align={isAr ? "start" : "end"}
+              align={isRtl ? "start" : "end"}
               dotColor="emerald"
             >
               <a

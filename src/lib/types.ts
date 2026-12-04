@@ -14,7 +14,7 @@ export type FilterTab = 'all' | 'verified' | 'popular' | 'latest' | 'used';
 
 export type SortOption = 'newest' | 'copies' | 'rating';
 
-export type Language = 'en' | 'ar';
+export type Language = 'en' | 'ar' | 'id' | 'bn';
 
 export interface SubmitKeyInput {
   code: string;

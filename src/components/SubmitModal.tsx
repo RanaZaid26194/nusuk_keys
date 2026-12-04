@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { X, KeyRound, CheckCircle2, AlertCircle, Send, HeartHandshake, Clipboard } from "lucide-react";
 import { Language } from "@/lib/types";
 import { translations } from "@/lib/translations";
+import { isRtlLanguage, getLangFontClass } from "@/lib/i18n";
 import { checkSubmissionRateLimit, recordSubmissionRateLimit } from "@/lib/security";
 import { isValidKey, sanitizeKeyInput, getBodyCharCount, KEY_PREFIX, KEY_BODY_LENGTH, KEY_TOTAL_LENGTH } from "@/lib/keyFormat";
 import { playHapticSound } from "@/lib/audio";
@@ -47,7 +48,8 @@ export const SubmitModal: React.FC<SubmitModalProps> = ({
   const [rateLimitCountdown, setRateLimitCountdown] = useState<number>(0);
 
   const t = translations[lang];
-  const isAr = lang === "ar";
+  const isRtl = isRtlLanguage(lang);
+  const langFont = getLangFontClass(lang);
   const bodyCount = getBodyCharCount(code);
   const isComplete = bodyCount === KEY_BODY_LENGTH && isValidKey(code);
   const previousFocusRef = useRef<HTMLElement | null>(null);
@@ -246,9 +248,7 @@ export const SubmitModal: React.FC<SubmitModalProps> = ({
       const waitSec = rateCheck.waitSeconds ?? 30;
       setRateLimitCountdown(waitSec);
       setErrorMessage(
-        isAr
-          ? `يرجى الانتظار ${waitSec} ثانية قبل مشاركة رمز آخر لمنع التكرار.`
-          : `Please wait ${waitSec}s before submitting another key (anti-spam protection).`
+        t.modal.rateLimitWait.replace("{s}", String(waitSec))
       );
       return;
     }
@@ -321,7 +321,7 @@ export const SubmitModal: React.FC<SubmitModalProps> = ({
               whileHover={{ scale: 1.1 }}
               whileTap={{ scale: 0.9 }}
               aria-label={t.hook.close}
-              className={`absolute top-4 sm:top-5 ${isAr ? "left-4 sm:left-5" : "right-4 sm:right-5"} p-2 min-w-[36px] min-h-[36px] flex items-center justify-center rounded-xl text-zinc-400 hover:text-zinc-700 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors z-20`}
+              className={`absolute top-4 sm:top-5 ${isRtl ? "left-4 sm:left-5" : "right-4 sm:right-5"} p-2 min-w-[36px] min-h-[36px] flex items-center justify-center rounded-xl text-zinc-400 hover:text-zinc-700 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors z-20`}
             >
               <X className="w-4 h-4" />
             </motion.button>
@@ -351,10 +351,10 @@ export const SubmitModal: React.FC<SubmitModalProps> = ({
                     />
                   </svg>
                 </motion.div>
-                <h3 id="submit-modal-title" className={`text-lg sm:text-xl font-bold text-zinc-900 dark:text-white mb-1.5 ${isAr ? "font-arabic" : ""}`}>
+                <h3 id="submit-modal-title" className={`text-lg sm:text-xl font-bold text-zinc-900 dark:text-white mb-1.5 ${langFont}`}>
                   {t.modal.successTitle}
                 </h3>
-                <p className={`text-xs sm:text-sm text-zinc-600 dark:text-zinc-300 max-w-xs mx-auto ${isAr ? "font-arabic" : ""}`}>
+                <p className={`text-xs sm:text-sm text-zinc-600 dark:text-zinc-300 max-w-xs mx-auto ${langFont}`}>
                   {t.modal.successDesc}
                 </p>
               </div>
@@ -365,10 +365,10 @@ export const SubmitModal: React.FC<SubmitModalProps> = ({
                     <KeyRound className="w-4 h-4" />
                   </div>
                   <div>
-                    <h3 id="submit-modal-title" className={`text-base sm:text-lg font-bold text-zinc-900 dark:text-white ${isAr ? "font-arabic" : ""}`}>
+                    <h3 id="submit-modal-title" className={`text-base sm:text-lg font-bold text-zinc-900 dark:text-white ${langFont}`}>
                       {t.modal.title}
                     </h3>
-                    <p className={`text-xs text-zinc-500 dark:text-zinc-400 ${isAr ? "font-arabic" : ""}`}>
+                    <p className={`text-xs text-zinc-500 dark:text-zinc-400 ${langFont}`}>
                       {t.modal.subtitle}
                     </p>
                   </div>
@@ -383,7 +383,7 @@ export const SubmitModal: React.FC<SubmitModalProps> = ({
                     <div dir="rtl" className="font-nastaliq font-bold text-amber-800 dark:text-amber-200 block text-base sm:text-lg leading-[2.8] py-1.5 px-1 text-center overflow-visible">
                       «{t.hook.hadithArabic}»
                     </div>
-                    <span className={`text-[11px] sm:text-xs text-zinc-600 dark:text-zinc-400 block text-center mt-1.5 leading-relaxed ${isAr ? "font-arabic" : ""}`}>
+                    <span className={`text-[11px] sm:text-xs text-zinc-600 dark:text-zinc-400 block text-center mt-1.5 leading-relaxed ${langFont}`}>
                       {t.hook.rewardMessage}
                     </span>
                   </div>
@@ -392,12 +392,12 @@ export const SubmitModal: React.FC<SubmitModalProps> = ({
                 {/* Input Field with live counter and Paste button */}
                 <div className="mb-4">
                   <div className="flex items-center justify-between mb-1.5">
-                    <label htmlFor="submit-key-input" className={`block text-xs font-medium text-zinc-700 dark:text-zinc-300 ${isAr ? "font-arabic" : ""}`}>
+                    <label htmlFor="submit-key-input" className={`block text-xs font-medium text-zinc-700 dark:text-zinc-300 ${langFont}`}>
                       {t.modal.inputLabel}
                     </label>
                     <div className="flex items-center gap-2">
                       <Tooltip
-                        content={isAr ? "لصق الرمز من الحافظة" : "Paste code from clipboard"}
+                        content={t.modal.pasteTooltip}
                         position="top"
                         dotColor="emerald"
                       >
@@ -407,10 +407,10 @@ export const SubmitModal: React.FC<SubmitModalProps> = ({
                           whileHover={{ scale: 1.05 }}
                           whileTap={{ scale: 0.94 }}
                           className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-300 text-xs font-medium border border-zinc-200 dark:border-zinc-700/60 shadow-xs transition-colors"
-                          aria-label={t.modal.paste || "Paste"}
+                          aria-label={t.modal.paste}
                         >
                           <Clipboard className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-                          <span className={isAr ? "font-arabic" : ""}>{t.modal.paste || "Paste"}</span>
+                          <span className={langFont}>{t.modal.paste}</span>
                         </motion.button>
                       </Tooltip>
                       <span className={`text-[11px] font-mono font-medium transition-colors ${bodyCount === KEY_BODY_LENGTH ? "text-emerald-600 dark:text-emerald-400 font-bold" : "text-zinc-400 dark:text-zinc-500"}`}>
@@ -463,14 +463,10 @@ export const SubmitModal: React.FC<SubmitModalProps> = ({
                     className="flex items-start gap-2.5 p-3 mb-4 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-600/40 text-rose-700 dark:text-rose-200 text-xs shadow-sm"
                   >
                     <AlertCircle className="w-4 h-4 flex-shrink-0 text-rose-500 dark:text-rose-400 mt-0.5" />
-                    <span className="leading-relaxed font-medium">
-                      {rateLimitCountdown > 0 ? (
-                        isAr
-                          ? `يرجى الانتظار ${rateLimitCountdown} ثانية قبل مشاركة رمز آخر لمنع التكرار.`
-                          : `Please wait ${rateLimitCountdown}s before submitting another key (anti-spam protection).`
-                      ) : (
-                        errorMessage
-                      )}
+                    <span className={`leading-relaxed font-medium ${langFont}`}>
+                      {rateLimitCountdown > 0
+                        ? t.modal.rateLimitWait.replace("{s}", rateLimitCountdown.toString())
+                        : errorMessage}
                     </span>
                   </motion.div>
                 )}
@@ -480,7 +476,7 @@ export const SubmitModal: React.FC<SubmitModalProps> = ({
                   <button
                     type="button"
                     onClick={handleClose}
-                    className="px-4 py-2 rounded-xl bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-300 text-xs sm:text-sm font-medium transition-colors"
+                    className={`px-4 py-2 rounded-xl bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-300 text-xs sm:text-sm font-medium transition-colors ${langFont}`}
                   >
                     {t.modal.cancel}
                   </button>
@@ -488,7 +484,7 @@ export const SubmitModal: React.FC<SubmitModalProps> = ({
                   <button
                     type="submit"
                     disabled={submitting || !isComplete}
-                    className="flex items-center gap-1.5 px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed shadow-sm"
+                    className={`flex items-center gap-1.5 px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed shadow-sm ${langFont}`}
                   >
                     <Send className="w-3.5 h-3.5" />
                     <span>{submitting ? t.modal.submitting : t.modal.submit}</span>

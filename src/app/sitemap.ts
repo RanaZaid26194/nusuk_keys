@@ -14,6 +14,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
         languages: {
           en: `${baseUrl}?lang=en`,
           ar: `${baseUrl}?lang=ar`,
+          id: `${baseUrl}?lang=id`,
+          bn: `${baseUrl}?lang=bn`,
         },
       },
     },

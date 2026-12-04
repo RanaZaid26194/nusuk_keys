@@ -6,6 +6,9 @@ import { motion } from "framer-motion";
 import { AlertTriangle, RefreshCw, Home, ShieldAlert } from "lucide-react";
 import { playHapticSound } from "@/lib/audio";
 import { safeGet } from "@/lib/safeStorage";
+import { Language } from "@/lib/types";
+import { translations } from "@/lib/translations";
+import { isValidLanguage, isRtlLanguage, getLangFontClass, detectBrowserLanguage } from "@/lib/i18n";
 
 interface ErrorProps
 {
@@ -16,20 +19,25 @@ interface ErrorProps
 export default function ErrorBoundary({ error, reset }: ErrorProps)
 {
   const router = useRouter();
-  const [lang, setLang] = useState<"en" | "ar">("en");
+  const [lang, setLang] = useState<Language>("en");
   const [showDetails, setShowDetails] = useState(false);
 
   useEffect(() =>
   {
-    // read stored language preference on mount safely
+    // read stored language preference on mount safely, falling back to browser language
     const savedLang = safeGet("nusuk_keys_lang_v1") || safeGet("nusuk_lang");
-    if (savedLang === "ar" || savedLang === "en")
+    if (isValidLanguage(savedLang))
       setLang(savedLang);
+    else
+      setLang(detectBrowserLanguage());
 
     console.error("Application error caught by boundary:", error);
   }, [error]);
 
   const isAr = lang === "ar";
+  const isRtl = isRtlLanguage(lang);
+  const langFont = getLangFontClass(lang);
+  const tErr = translations[lang].errorPage;
 
   const handleReset = () =>
   {
@@ -45,7 +53,7 @@ export default function ErrorBoundary({ error, reset }: ErrorProps)
 
   return (
     <div
-      dir={isAr ? "rtl" : "ltr"}
+      dir={isRtl ? "rtl" : "ltr"}
       className="min-h-screen flex items-center justify-center p-4 sm:p-6 bg-zinc-50 dark:bg-[#09090b] text-zinc-900 dark:text-zinc-100 relative overflow-hidden transition-colors"
     >
       {/* Soft emerald and gold ambient radial glows */}
@@ -79,23 +87,17 @@ export default function ErrorBoundary({ error, reset }: ErrorProps)
           <AlertTriangle className="w-7 h-7 sm:w-8 sm:h-8" />
         </div>
 
-        {/* Bilingual Header */}
+        {/* Localized Header */}
         <div className="space-y-1.5 mb-3">
           <h1
-            className={`text-xl sm:text-2xl font-bold tracking-tight text-zinc-900 dark:text-white ${
-              isAr ? "font-arabic" : ""
-            }`}
+            className={`text-xl sm:text-2xl font-bold tracking-tight text-zinc-900 dark:text-white ${langFont}`}
           >
-            {isAr ? "حدث خطأ غير متوقع" : "Something Went Wrong"}
+            {tErr.title}
           </h1>
           <p
-            className={`text-xs sm:text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed max-w-sm mx-auto ${
-              isAr ? "font-arabic" : ""
-            }`}
+            className={`text-xs sm:text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed max-w-sm mx-auto ${langFont}`}
           >
-            {isAr
-              ? "واجهنا خطأ عارض أثناء معالجة الصفحة. بياناتك ومفاتيحك المحفوظة بأمان تام."
-              : "An unexpected error occurred while loading this page. Your saved keys and history are safe."}
+            {tErr.subtitle}
           </p>
         </div>
 
@@ -104,8 +106,8 @@ export default function ErrorBoundary({ error, reset }: ErrorProps)
           <p className="font-arabic text-sm sm:text-base text-gold-800 dark:text-gold-200 leading-relaxed">
             «إِنَّ مَعَ ٱلْعُسْرِ يُسْرًا»
           </p>
-          <p className="text-[11px] text-zinc-500 dark:text-zinc-400 mt-1">
-            {isAr ? "سورة الشرح (٦)" : "“Indeed, with hardship comes ease.” — [Ash-Sharh 94:6]"}
+          <p className={`text-[11px] text-zinc-500 dark:text-zinc-400 mt-1 ${langFont}`}>
+            {tErr.ayahRef}
           </p>
         </div>
 
@@ -115,24 +117,20 @@ export default function ErrorBoundary({ error, reset }: ErrorProps)
             onClick={handleReset}
             whileHover={{ scale: 1.02 }}
             whileTap={{ scale: 0.98 }}
-            className={`w-full sm:w-auto flex-1 flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold shadow-lg shadow-emerald-600/20 transition-all ${
-              isAr ? "font-arabic" : ""
-            }`}
+            className={`w-full sm:w-auto flex-1 flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold shadow-lg shadow-emerald-600/20 transition-all ${langFont}`}
           >
             <RefreshCw className="w-4 h-4" />
-            <span>{isAr ? "إعادة المحاولة" : "Try Again"}</span>
+            <span>{tErr.tryAgain}</span>
           </motion.button>
 
           <motion.button
             onClick={handleGoHome}
             whileHover={{ scale: 1.02 }}
             whileTap={{ scale: 0.98 }}
-            className={`w-full sm:w-auto flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-800 dark:text-zinc-200 text-sm font-medium transition-colors ${
-              isAr ? "font-arabic" : ""
-            }`}
+            className={`w-full sm:w-auto flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-800 dark:text-zinc-200 text-sm font-medium transition-colors ${langFont}`}
           >
             <Home className="w-4 h-4" />
-            <span>{isAr ? "الرئيسية" : "Home"}</span>
+            <span>{tErr.home}</span>
           </motion.button>
         </div>
 
@@ -142,10 +140,10 @@ export default function ErrorBoundary({ error, reset }: ErrorProps)
             <button
               type="button"
               onClick={() => setShowDetails(!showDetails)}
-              className="text-[11px] text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-300 transition-colors inline-flex items-center gap-1"
+              className={`text-[11px] text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-300 transition-colors inline-flex items-center gap-1 ${langFont}`}
             >
               <ShieldAlert className="w-3 h-3" />
-              <span>{showDetails ? (isAr ? "إخفاء التفاصيل" : "Hide details") : (isAr ? "تفاصيل الخطأ" : "Error details")}</span>
+              <span>{showDetails ? tErr.hideDetails : tErr.showDetails}</span>
             </button>
 
             {showDetails && (

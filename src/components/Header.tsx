@@ -1,10 +1,11 @@
 "use client";
 
 import React from "react";
-import { motion } from "framer-motion";
-import { KeyRound, Plus } from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
+import { KeyRound, Plus, Globe, ChevronDown, Check } from "lucide-react";
 import { Language } from "@/lib/types";
 import { translations } from "@/lib/translations";
+import { SUPPORTED_LANGUAGES, getLanguageOption, getLangFontClass } from "@/lib/i18n";
 import { playHapticSound } from "@/lib/audio";
 import { ThemeToggle } from "./ThemeToggle";
 import { Tooltip } from "./Tooltip";
@@ -24,7 +25,11 @@ const HeaderComponent: React.FC<HeaderProps> = ({
 }) =>
 {
   const [scrolled, setScrolled] = React.useState(false);
+  const [langMenuOpen, setLangMenuOpen] = React.useState(false);
+  const langMenuRef = React.useRef<HTMLDivElement>(null);
   const t = translations[lang];
+  const langFont = getLangFontClass(lang);
+  const currentLangOption = getLanguageOption(lang);
 
   // listen to page scroll for compact header on both desktop and mobile
   React.useEffect(() =>
@@ -39,10 +44,35 @@ const HeaderComponent: React.FC<HeaderProps> = ({
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
+  React.useEffect(() =>
+  {
+    if (!langMenuOpen)
+      return;
+    const handlePointerDown = (e: PointerEvent) =>
+    {
+      if (langMenuRef.current && !langMenuRef.current.contains(e.target as Node))
+        setLangMenuOpen(false);
+    };
+    const handleKeyDown = (e: KeyboardEvent) =>
+    {
+      if (e.key === "Escape")
+        setLangMenuOpen(false);
+    };
+    document.addEventListener("pointerdown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () =>
+    {
+      document.removeEventListener("pointerdown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [langMenuOpen]);
+
   const handleLang = (newLang: Language) =>
   {
     playHapticSound('click');
-    onLanguageChange(newLang);
+    setLangMenuOpen(false);
+    if (newLang !== lang)
+      onLanguageChange(newLang);
   };
 
   const handleOpenSubmit = () =>
@@ -78,11 +108,11 @@ const HeaderComponent: React.FC<HeaderProps> = ({
 
           <div>
             <div className="flex items-center gap-2">
-              <span className={`font-bold tracking-tight text-zinc-900 dark:text-white whitespace-nowrap transition-all duration-300 ${scrolled ? "text-xs sm:text-base" : "text-sm sm:text-lg"} ${lang === 'ar' ? (scrolled ? 'font-arabic text-sm sm:text-lg' : 'font-arabic text-base sm:text-xl') : ''}`}>
+              <span className={`font-bold tracking-tight text-zinc-900 dark:text-white whitespace-nowrap truncate max-w-[140px] sm:max-w-none transition-all duration-300 ${scrolled ? "text-xs sm:text-base" : "text-sm sm:text-lg"} ${lang === 'ar' ? (scrolled ? 'font-arabic text-sm sm:text-lg' : 'font-arabic text-base sm:text-xl') : langFont}`}>
                 {t.siteTitle}
               </span>
             </div>
-            <p className={`text-[11px] text-zinc-500 dark:text-zinc-400 hidden sm:block whitespace-nowrap transition-all duration-300 ${scrolled ? 'opacity-0 max-h-0 -translate-y-1 overflow-hidden pointer-events-none' : 'opacity-100 max-h-4 translate-y-0'}`}>
+            <p className={`text-[11px] text-zinc-500 dark:text-zinc-400 hidden sm:block whitespace-nowrap transition-all duration-300 ${scrolled ? 'opacity-0 max-h-0 -translate-y-1 overflow-hidden pointer-events-none' : 'opacity-100 max-h-4 translate-y-0'} ${langFont}`}>
               {t.siteSubtitle}
             </p>
           </div>
@@ -92,50 +122,73 @@ const HeaderComponent: React.FC<HeaderProps> = ({
         <motion.div
           initial={{ opacity: 0, x: 10 }}
           animate={{ opacity: 1, x: 0 }}
-          className="flex items-center gap-1.5 sm:gap-3 flex-shrink-0"
+          className="flex items-center gap-1.5 sm:gap-2.5 flex-shrink-0"
         >
           {/* Theme Switcher (Light / Dark) */}
-          <ThemeToggle isAr={lang === 'ar'} />
+          <ThemeToggle lang={lang} />
 
-          {/* Language Switcher */}
-          <div className="flex items-center p-0.5 sm:p-1 rounded-xl bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 shadow-sm transition-colors" role="group" aria-label="Language selection">
+          {/* Compact 4-Language Switcher Dropdown */}
+          <div className="relative" ref={langMenuRef}>
             <motion.button
-              onClick={() => handleLang("en")}
-              whileHover={{ scale: 1.03 }}
-              whileTap={{ scale: 0.95 }}
-              aria-label="Switch to English"
-              className={`relative px-2 sm:px-2.5 py-1 text-[11px] sm:text-xs font-medium rounded-lg transition-colors ${
-                lang === "en" ? "text-zinc-900 dark:text-white" : "text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200"
-              }`}
+              type="button"
+              onClick={() => {
+                playHapticSound('click');
+                setLangMenuOpen((prev) => !prev);
+              }}
+              whileHover={{ scale: 1.02 }}
+              whileTap={{ scale: 0.96 }}
+              aria-haspopup="listbox"
+              aria-expanded={langMenuOpen}
+              aria-label={t.nav.switchLanguage}
+              className={`flex items-center gap-1.5 h-8 sm:h-9 px-2 sm:px-2.5 rounded-xl bg-zinc-100 dark:bg-zinc-900 hover:bg-zinc-200/70 dark:hover:bg-zinc-800/80 border border-zinc-200 dark:border-zinc-800 text-zinc-800 dark:text-zinc-100 text-xs font-medium shadow-sm transition-colors cursor-pointer touch-manipulation ${langFont}`}
             >
-              {lang === "en" && (
-                <motion.div
-                  layoutId="activeLangPill"
-                  className="absolute inset-0 bg-white dark:bg-zinc-800 rounded-lg shadow-sm border border-zinc-200 dark:border-zinc-700/60"
-                  transition={{ type: "spring", stiffness: 450, damping: 35 }}
-                />
-              )}
-              <span className="relative z-10">EN</span>
+              <Globe className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 flex-shrink-0" />
+              <span className="leading-none whitespace-nowrap">{currentLangOption.shortLabel}</span>
+              <ChevronDown className={`w-3.5 h-3.5 text-zinc-500 dark:text-zinc-400 transition-transform duration-200 ${langMenuOpen ? 'rotate-180' : ''}`} />
             </motion.button>
 
-            <motion.button
-              onClick={() => handleLang("ar")}
-              whileHover={{ scale: 1.03 }}
-              whileTap={{ scale: 0.95 }}
-              aria-label="التغيير إلى العربية"
-              className={`relative px-2 sm:px-2.5 py-1 text-[11px] sm:text-xs font-medium rounded-lg transition-colors font-arabic ${
-                lang === "ar" ? "text-zinc-900 dark:text-white" : "text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200"
-              }`}
-            >
-              {lang === "ar" && (
+            <AnimatePresence>
+              {langMenuOpen && (
                 <motion.div
-                  layoutId="activeLangPill"
-                  className="absolute inset-0 bg-white dark:bg-zinc-800 rounded-lg shadow-sm border border-zinc-200 dark:border-zinc-700/60"
-                  transition={{ type: "spring", stiffness: 450, damping: 35 }}
-                />
+                  role="listbox"
+                  aria-label={t.nav.switchLanguage}
+                  initial={{ opacity: 0, y: 6, scale: 0.96 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: 6, scale: 0.96 }}
+                  transition={{ duration: 0.15, ease: "easeOut" }}
+                  className="absolute right-0 rtl:right-auto rtl:left-0 mt-2 w-44 p-1.5 rounded-2xl bg-white/95 dark:bg-zinc-900/95 backdrop-blur-xl border border-zinc-200 dark:border-zinc-800 shadow-xl shadow-zinc-950/10 dark:shadow-black/50 z-50"
+                >
+                  {SUPPORTED_LANGUAGES.map((opt) =>
+                  {
+                    const isSelected = opt.code === lang;
+                    const optFont = getLangFontClass(opt.code);
+                    return (
+                      <button
+                        key={opt.code}
+                        type="button"
+                        role="option"
+                        aria-selected={isSelected}
+                        dir={opt.dir}
+                        onClick={() => handleLang(opt.code)}
+                        className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-xs font-medium transition-colors cursor-pointer ${optFont} ${
+                          isSelected
+                            ? "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 font-semibold"
+                            : "text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800/80"
+                        }`}
+                      >
+                        <span className="flex items-center gap-2 truncate">
+                          <span className="inline-flex items-center justify-center min-w-[24px] px-1 py-0.5 rounded bg-zinc-100 dark:bg-zinc-800 text-[10px] font-mono text-zinc-600 dark:text-zinc-300">
+                            {opt.code.toUpperCase()}
+                          </span>
+                          <span className="truncate leading-[1.4]">{opt.nativeName}</span>
+                        </span>
+                        {isSelected && <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 flex-shrink-0" />}
+                      </button>
+                    );
+                  })}
+                </motion.div>
               )}
-              <span className="relative z-10">العربية</span>
-            </motion.button>
+            </AnimatePresence>
           </div>
 
           {/* Share Your Key Button with Apple-style corner (i) button */}
@@ -149,7 +202,7 @@ const HeaderComponent: React.FC<HeaderProps> = ({
               className="group flex items-center justify-center gap-1.5 p-2 sm:px-4 sm:py-2 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white font-medium text-xs sm:text-sm transition-colors duration-150 shadow-sm shadow-emerald-600/20 hover:shadow-emerald-600/35 touch-manipulation cursor-pointer"
             >
               <Plus className="w-4 h-4 stroke-[2.5] group-hover:rotate-90 transition-transform duration-300" />
-              <span className={`hidden sm:inline ${lang === 'ar' ? 'font-arabic text-sm' : ''}`}>{t.shareCodeBtn}</span>
+              <span className={`hidden sm:inline ${langFont} ${lang === 'ar' ? 'text-sm' : ''}`}>{t.shareCodeBtn}</span>
             </motion.button>
 
             {/* Apple-style single circle (i) button overlapping the top-right corner */}

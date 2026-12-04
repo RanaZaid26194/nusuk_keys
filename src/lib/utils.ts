@@ -1,6 +1,7 @@
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
 import { Language } from "./types";
+import { translations } from "./translations";
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -32,37 +33,38 @@ export function calculateSuccessRate(upvotes?: number | null, downvotes?: number
   return Math.round((safeUp / total) * 100);
 }
 
-export function formatTimeAgo(dateString?: string | null, lang?: Language): string
+export function formatTimeAgo(dateString?: string | null, lang: Language = 'en'): string
 {
+  const ta = translations[lang].timeAgo;
   if (!dateString)
-    return lang === 'ar' ? 'الآن' : 'Just now';
+    return ta.justNow;
 
   try
   {
     const date = new Date(dateString);
     if (isNaN(date.getTime()))
-      return lang === 'ar' ? 'الآن' : 'Just now';
+      return ta.justNow;
 
     const now = new Date();
     const diffSec = Math.floor((now.getTime() - date.getTime()) / 1000);
 
     // handles future clock skews gracefully
     if (diffSec < 60)
-      return lang === 'ar' ? 'الآن' : 'Just now';
+      return ta.justNow;
 
     const diffMin = Math.floor(diffSec / 60);
     if (diffMin < 60)
-      return lang === 'ar' ? `منذ ${diffMin} دقيقة` : `${diffMin}m ago`;
+      return ta.minutesAgo.replace("{n}", String(diffMin));
 
     const diffHours = Math.floor(diffMin / 60);
     if (diffHours < 24)
-      return lang === 'ar' ? `منذ ${diffHours} ساعة` : `${diffHours}h ago`;
+      return ta.hoursAgo.replace("{n}", String(diffHours));
 
     const diffDays = Math.floor(diffHours / 24);
-    return lang === 'ar' ? `منذ ${diffDays} يوم` : `${diffDays}d ago`;
+    return ta.daysAgo.replace("{n}", String(diffDays));
   }
   catch
   {
-    return lang === 'ar' ? 'حديثاً' : 'Recently';
+    return ta.recently;
   }
 }

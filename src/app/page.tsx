@@ -21,6 +21,7 @@ import { getKeyStatus } from "@/lib/keyStatus";
 import { loadUsedKeys, markUsed, unmarkUsed, clearUsedKeys, normalizeCode, STORAGE_KEY_USED } from "@/lib/usedKeys";
 import { isValidKey, normalizeNumerals } from "@/lib/keyFormat";
 import { translations } from "@/lib/translations";
+import { isValidLanguage, isRtlLanguage, getLangFontClass, detectBrowserLanguage } from "@/lib/i18n";
 import { playHapticSound } from "@/lib/audio";
 import { safeGet, safeSet, safeRemove } from "@/lib/safeStorage";
 
@@ -664,18 +665,22 @@ export default function Home()
       catch {}
     }
 
-    const savedLang = safeGet(LOCAL_STORAGE_LANG) as Language | null;
-    if (savedLang === "en" || savedLang === "ar")
-    {
-      setLang(savedLang);
-      document.documentElement.setAttribute("dir", savedLang === "ar" ? "rtl" : "ltr");
-      document.documentElement.setAttribute("lang", savedLang);
-    }
-    else
-    {
-      document.documentElement.setAttribute("dir", "ltr");
-      document.documentElement.setAttribute("lang", "en");
-    }
+    const urlLangRaw = typeof window !== "undefined"
+      ? new URLSearchParams(window.location.search).get("lang")?.toLowerCase()
+      : null;
+    const savedLang = safeGet(LOCAL_STORAGE_LANG);
+    const initialLang: Language = isValidLanguage(urlLangRaw)
+      ? urlLangRaw
+      : isValidLanguage(savedLang)
+        ? savedLang
+        : detectBrowserLanguage();
+
+    if (isValidLanguage(urlLangRaw))
+      safeSet(LOCAL_STORAGE_LANG, initialLang);
+
+    setLang(initialLang);
+    document.documentElement.setAttribute("dir", isRtlLanguage(initialLang) ? "rtl" : "ltr");
+    document.documentElement.setAttribute("lang", initialLang);
 
     // Restore feedback dock if user returned from Nusuk after mobile browser page reload
     try
@@ -716,7 +721,7 @@ export default function Home()
         safeSet(LOCAL_STORAGE_LANG, newLang);
         if (typeof document !== "undefined")
         {
-          document.documentElement.setAttribute("dir", newLang === "ar" ? "rtl" : "ltr");
+          document.documentElement.setAttribute("dir", isRtlLanguage(newLang) ? "rtl" : "ltr");
           document.documentElement.setAttribute("lang", newLang);
         }
       }
@@ -1130,9 +1135,7 @@ export default function Home()
     if (isLocalDuplicate)
       return {
         success: false,
-        error: lang === 'ar'
-          ? 'هذا الرمز تمت إضافته مسبقاً وهو موجود بالفعل في القائمة!'
-          : 'This key has already been added and is already active in the list!'
+        error: translations[lang].modal.errorAlreadyActive
       };
 
     // 2. Server-side duplicate check & insertion via API proxy
@@ -1152,9 +1155,7 @@ export default function Home()
         {
           return {
             success: false,
-            error: lang === 'ar'
-              ? 'هذا الرمز تمت إضافته مسبقاً وهو موجود بالفعل في قاعدة البيانات!'
-              : 'This key has already been added and is already live in the database!'
+            error: translations[lang].modal.errorAlreadyInDb
           };
         }
 
@@ -1164,7 +1165,7 @@ export default function Home()
           {
             return {
               success: false,
-              error: payload?.error || (lang === 'ar' ? 'فشل حفظ الرمز في قاعدة البيانات' : 'Failed to save key to database')
+              error: payload?.error || translations[lang].modal.errorSaveFailed
             };
           }
         }
@@ -1204,7 +1205,7 @@ export default function Home()
         console.error("/api/keys submission exception:", err);
         return {
           success: false,
-          error: err?.message || (lang === 'ar' ? 'حدث خطأ في الاتصال بقاعدة البيانات' : 'Database connection error')
+          error: err?.message || translations[lang].modal.errorDbConnection
         };
       }
     }
@@ -1423,7 +1424,7 @@ export default function Home()
             aria-label={translations[lang].shareCodeBtn}
           >
             <Plus className="w-4 h-4 stroke-[2.5]" />
-            <span className={lang === "ar" ? "font-arabic" : ""}>{translations[lang].shareCodeBtn}</span>
+            <span className={getLangFontClass(lang)}>{translations[lang].shareCodeBtn}</span>
           </motion.button>
         </div>
 

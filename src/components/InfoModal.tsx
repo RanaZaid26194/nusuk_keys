@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { X, HeartHandshake, BookOpen, Quote } from "lucide-react";
 import { Language } from "@/lib/types";
 import { translations } from "@/lib/translations";
+import { getLangFontClass } from "@/lib/i18n";
 import { playHapticSound } from "@/lib/audio";
 
 interface InfoModalProps
@@ -39,6 +40,7 @@ export const InfoModal: React.FC<InfoModalProps> = ({
   }, [onClose]);
   const t = translations[lang];
   const isAr = lang === "ar";
+  const langFont = getLangFontClass(lang);
   const previousFocusRef = useRef<HTMLElement | null>(null);
   const modalRef = useRef<HTMLDivElement>(null);
 
@@ -191,7 +193,7 @@ export const InfoModal: React.FC<InfoModalProps> = ({
                 <HeartHandshake className="w-4 h-4 sm:w-5 sm:h-5" />
               </div>
               <div>
-                <h3 id="info-modal-title" className={`text-base sm:text-xl font-bold text-zinc-900 dark:text-white ${isAr ? "font-arabic text-lg sm:text-xl" : ""}`}>
+                <h3 id="info-modal-title" className={`text-base sm:text-xl font-bold text-zinc-900 dark:text-white ${langFont} ${isAr ? "text-lg sm:text-xl" : ""}`}>
                   {t.hook.title}
                 </h3>
               </div>
@@ -199,7 +201,7 @@ export const InfoModal: React.FC<InfoModalProps> = ({
 
             {/* Quranic Ayah Card in Nastaliq Style with generous breathing room */}
             <div className="p-3.5 sm:p-5 rounded-2xl bg-amber-500/5 dark:bg-zinc-950 border border-amber-500/25 mb-3.5 sm:mb-4 shadow-xs text-center">
-              <div className="flex items-center justify-center gap-1.5 text-xs text-amber-700 dark:text-amber-400 font-medium mb-1.5">
+              <div className={`flex items-center justify-center gap-1.5 text-xs text-amber-700 dark:text-amber-400 font-medium mb-1.5 ${langFont}`}>
                 <BookOpen className="w-3.5 h-3.5" />
                 <span>{t.hook.ayahRef}</span>
               </div>
@@ -210,15 +212,15 @@ export const InfoModal: React.FC<InfoModalProps> = ({
                 «{t.hook.ayahArabic}»
               </div>
               {!isAr && (
-                <p className="text-xs sm:text-sm text-zinc-700 dark:text-zinc-300 italic text-center mt-2">
-                  “And cooperate in righteousness and piety...” — [{t.hook.ayahRef}]
+                <p className={`text-xs sm:text-sm text-zinc-700 dark:text-zinc-300 italic text-center mt-2 ${langFont}`}>
+                  “{t.hook.ayahTranslation}” — [{t.hook.ayahRef}]
                 </p>
               )}
             </div>
 
             {/* Authentic Hadith Card in Nastaliq Style with generous breathing room */}
             <div className="p-3.5 sm:p-5 rounded-2xl bg-zinc-50 dark:bg-zinc-950/80 border border-zinc-200 dark:border-zinc-800 mb-3.5 sm:mb-4 shadow-xs text-center">
-              <div className="flex items-center justify-center gap-1.5 text-xs text-zinc-500 dark:text-zinc-400 font-medium mb-1.5">
+              <div className={`flex items-center justify-center gap-1.5 text-xs text-zinc-500 dark:text-zinc-400 font-medium mb-1.5 ${langFont}`}>
                 <Quote className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                 <span>{t.hook.hadithRef}</span>
               </div>
@@ -229,14 +231,14 @@ export const InfoModal: React.FC<InfoModalProps> = ({
                 «{t.hook.hadithArabic}»
               </div>
               {!isAr && (
-                <p className="text-xs sm:text-sm text-zinc-700 dark:text-zinc-300 italic text-center mt-2">
-                  “Allah helps His servant as long as the servant is helping his brother.” — [{t.hook.hadithRef}]
+                <p className={`text-xs sm:text-sm text-zinc-700 dark:text-zinc-300 italic text-center mt-2 ${langFont}`}>
+                  “{t.hook.hadithTranslation}” — [{t.hook.hadithRef}]
                 </p>
               )}
             </div>
 
             {/* Sadaqah Jariyah Motivation */}
-            <p className={`text-xs sm:text-sm text-zinc-600 dark:text-zinc-300 leading-relaxed mb-4 sm:mb-6 text-center ${isAr ? "font-arabic text-sm" : ""}`}>
+            <p className={`text-xs sm:text-sm text-zinc-600 dark:text-zinc-300 leading-relaxed mb-4 sm:mb-6 text-center ${langFont} ${isAr ? "text-sm" : ""}`}>
               {t.hook.rewardMessage}
             </p>
 
@@ -248,7 +250,7 @@ export const InfoModal: React.FC<InfoModalProps> = ({
                 whileHover={{ scale: 1.03 }}
                 whileTap={{ scale: 0.96 }}
                 transition={{ duration: 0.16, ease: "easeOut" }}
-                className="px-4 py-2 rounded-xl bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-300 text-xs sm:text-sm font-medium transition-colors"
+                className={`px-4 py-2 rounded-xl bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-300 text-xs sm:text-sm font-medium transition-colors ${langFont}`}
               >
                 {t.hook.close}
               </motion.button>
@@ -259,7 +261,7 @@ export const InfoModal: React.FC<InfoModalProps> = ({
                 whileHover={{ scale: 1.04 }}
                 whileTap={{ scale: 0.95 }}
                 transition={{ duration: 0.16, ease: "easeOut" }}
-                className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-semibold transition-colors shadow-sm"
+                className={`px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-semibold transition-colors shadow-sm ${langFont}`}
               >
                 {t.shareCodeBtn}
               </motion.button>

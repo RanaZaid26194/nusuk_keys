@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Search, X, Layers, ShieldCheck, Flame, Clock, Inbox, Command, ChevronDown, History, Trash2, ArrowUpDown, Check } from "lucide-react";
 import { ChallengeKey, FilterTab, Language, SortOption } from "@/lib/types";
 import { translations } from "@/lib/translations";
+import { isRtlLanguage, getLangFontClass } from "@/lib/i18n";
 import { KeyCard } from "./KeyCard";
 import { playHapticSound } from "@/lib/audio";
 import { Tooltip } from "./Tooltip";
@@ -72,7 +73,8 @@ const KeyGridComponent: React.FC<KeyGridProps> = ({
   const [confirmingClear, setConfirmingClear] = useState(false);
   const [isSortOpen, setIsSortOpen] = useState(false);
   const t = translations[lang];
-  const isAr = lang === "ar";
+  const isRtl = isRtlLanguage(lang);
+  const langFont = getLangFontClass(lang);
 
   const tabIcons = {
     all: Layers,
@@ -202,7 +204,7 @@ const KeyGridComponent: React.FC<KeyGridProps> = ({
           {/* Animated Search Bar with Keyboard Hint (RTL/LTR Adaptive) */}
           <div className="flex-1 max-w-md group" role="search">
             <div className="relative">
-              <div className={`absolute inset-y-0 ${isAr ? "right-0 pr-3.5" : "left-0 pl-3.5"} flex items-center pointer-events-none text-zinc-400 dark:text-zinc-500 group-focus-within:text-emerald-600 dark:group-focus-within:text-emerald-400 transition-colors duration-200`}>
+              <div className={`absolute inset-y-0 ${isRtl ? "right-0 pr-3.5" : "left-0 pl-3.5"} flex items-center pointer-events-none text-zinc-400 dark:text-zinc-500 group-focus-within:text-emerald-600 dark:group-focus-within:text-emerald-400 transition-colors duration-200`}>
                 <Search className="w-4 h-4" />
               </div>
 
@@ -219,16 +221,16 @@ const KeyGridComponent: React.FC<KeyGridProps> = ({
                 onChange={(e) => onSearchChange(e.target.value)}
                 placeholder={t.searchPlaceholder}
                 aria-label={t.searchPlaceholder}
-                className={`w-full ${isAr ? "pr-10 pl-16 text-right font-arabic" : "pl-10 pr-16 text-left"} py-2 rounded-full bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-base sm:text-sm text-zinc-900 dark:text-white placeholder-zinc-400 dark:placeholder-zinc-500 focus:outline-none focus:border-emerald-500/60 dark:focus:border-emerald-500/50 focus:ring-2 focus:ring-emerald-500/15 shadow-sm transition-all duration-200`}
+                className={`w-full ${isRtl ? "pr-10 pl-16 text-right" : "pl-10 pr-16 text-left"} ${langFont} py-2 rounded-full bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-base sm:text-sm text-zinc-900 dark:text-white placeholder-zinc-400 dark:placeholder-zinc-500 focus:outline-none focus:border-emerald-500/60 dark:focus:border-emerald-500/50 focus:ring-2 focus:ring-emerald-500/15 shadow-sm transition-all duration-200`}
               />
 
-              <div className={`absolute inset-y-0 ${isAr ? "left-0 pl-3" : "right-0 pr-3"} flex items-center gap-1.5 pointer-events-none`}>
+              <div className={`absolute inset-y-0 ${isRtl ? "left-0 pl-3" : "right-0 pr-3"} flex items-center gap-1.5 pointer-events-none`}>
                 <AnimatePresence>
                   {searchQuery ? (
                     <motion.button
                       key="clear"
                       type="button"
-                      aria-label={isAr ? "مسح البحث" : "Clear search"}
+                      aria-label={t.nav.clearSearch}
                       initial={{ opacity: 0, scale: 0.8 }}
                       animate={{ opacity: 1, scale: 1 }}
                       exit={{ opacity: 0, scale: 0.8 }}
@@ -257,21 +259,15 @@ const KeyGridComponent: React.FC<KeyGridProps> = ({
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -4 }}
                   transition={{ duration: 0.18, ease: "easeOut" }}
-                  className={`text-xs text-zinc-500 dark:text-zinc-400 mt-1 px-3 font-medium ${isAr ? "font-arabic text-right" : "text-left"}`}
+                  className={`text-xs text-zinc-500 dark:text-zinc-400 mt-1 px-3 font-medium ${langFont} ${isRtl ? "text-right" : "text-left"}`}
                 >
-                  {isAr
-                    ? (effectiveTotal === 0
-                        ? "لا توجد مفاتيح مطابقة"
-                        : effectiveTotal === 1
-                        ? "تم العثور على مفتاح واحد"
-                        : effectiveTotal === 2
-                        ? "تم العثور على مفتاحين"
-                        : `تم العثور على ${effectiveTotal.toLocaleString()} مفاتيح`)
-                    : (effectiveTotal === 0
-                        ? "No keys match"
-                        : effectiveTotal === 1
-                        ? "1 key matches"
-                        : `${effectiveTotal.toLocaleString()} keys match`)}
+                  {effectiveTotal === 0
+                    ? t.search.noMatch
+                    : effectiveTotal === 1
+                    ? t.search.oneMatch
+                    : effectiveTotal === 2 && t.search.twoMatches
+                    ? t.search.twoMatches
+                    : t.search.manyMatches.replace("{n}", effectiveTotal.toLocaleString())}
                 </motion.p>
               )}
             </AnimatePresence>
@@ -283,7 +279,7 @@ const KeyGridComponent: React.FC<KeyGridProps> = ({
             <div
               ref={tabContainerRef}
               role="tablist"
-              aria-label={isAr ? "خيارات التصفية" : "Filter options"}
+              aria-label={t.nav.filterOptions}
               className="flex-1 min-w-0 flex items-center gap-1 p-1 rounded-full bg-zinc-100/90 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 overflow-x-auto no-scrollbar shadow-sm touch-pan-x"
             >
               {(["all", "verified", "popular", "latest", "used"] as FilterTab[]).map((tab) =>
@@ -304,7 +300,7 @@ const KeyGridComponent: React.FC<KeyGridProps> = ({
                     transition={{ duration: 0.16, ease: "easeOut" }}
                     className={`relative flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium whitespace-nowrap transition-colors select-none ${
                       isActive ? "text-zinc-900 dark:text-white font-semibold" : "text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200"
-                    } ${isAr ? "font-arabic" : ""}`}
+                    } ${langFont}`}
                   >
                     {isActive && (
                       <motion.div
@@ -341,16 +337,16 @@ const KeyGridComponent: React.FC<KeyGridProps> = ({
             {onSortChange && (
               <div className="relative flex-shrink-0" ref={sortRef}>
                 <Tooltip
-                  content={isSortOpen ? null : (isAr ? "تغيير ترتيب المفاتيح" : "Change sorting order")}
+                  content={isSortOpen ? null : t.nav.sortTooltip}
                   position="bottom"
-                  align={isAr ? "start" : "end"}
+                  align={isRtl ? "start" : "end"}
                 >
                   <button
                     type="button"
                     onClick={() => setIsSortOpen(!isSortOpen)}
                     aria-expanded={isSortOpen}
                     aria-label={`${t.sort.label}: ${t.sort[sortBy]}`}
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 hover:border-zinc-300 dark:hover:border-zinc-700 text-xs sm:text-sm font-medium text-zinc-700 dark:text-zinc-300 shadow-sm transition-all"
+                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 hover:border-zinc-300 dark:hover:border-zinc-700 text-xs sm:text-sm font-medium text-zinc-700 dark:text-zinc-300 shadow-sm transition-all ${langFont}`}
                   >
                     <ArrowUpDown className="w-3.5 h-3.5 text-zinc-400 dark:text-zinc-500 flex-shrink-0" />
                     <span className="hidden sm:inline text-zinc-500 dark:text-zinc-400">{t.sort.label}:</span>
@@ -366,7 +362,7 @@ const KeyGridComponent: React.FC<KeyGridProps> = ({
                       animate={{ opacity: 1, scale: 1, y: 0 }}
                       exit={{ opacity: 0, scale: 0.95, y: -4 }}
                       transition={{ duration: 0.15, ease: "easeOut" }}
-                      className={`absolute ${isAr ? "left-0" : "right-0"} mt-1.5 w-44 max-w-[calc(100vw-2rem)] rounded-2xl bg-white/95 dark:bg-zinc-900/95 border border-zinc-200 dark:border-zinc-800 shadow-xl backdrop-blur-xl p-1 z-40`}
+                      className={`absolute ${isRtl ? "left-0" : "right-0"} mt-1.5 w-44 max-w-[calc(100vw-2rem)] rounded-2xl bg-white/95 dark:bg-zinc-900/95 border border-zinc-200 dark:border-zinc-800 shadow-xl backdrop-blur-xl p-1 z-40`}
                     >
                       {(["newest", "copies", "rating"] as SortOption[]).map((option) => (
                         <button
@@ -381,7 +377,7 @@ const KeyGridComponent: React.FC<KeyGridProps> = ({
                             sortBy === option
                               ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 font-semibold"
                               : "text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800"
-                          } ${isAr ? "font-arabic text-right" : "text-left"}`}
+                          } ${langFont} ${isRtl ? "text-right" : "text-left"}`}
                         >
                           <span>{t.sort[option]}</span>
                           {sortBy === option && <Check className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />}
@@ -414,7 +410,7 @@ const KeyGridComponent: React.FC<KeyGridProps> = ({
             >
               <div className="text-zinc-600 dark:text-zinc-400">
                 {hasUnvotedUsedKeys && (
-                  <span className={isAr ? "font-arabic" : ""}>
+                  <span className={langFont}>
                     {t.usedHint}
                   </span>
                 )}
@@ -424,7 +420,7 @@ const KeyGridComponent: React.FC<KeyGridProps> = ({
                 <div className="flex items-center gap-2 self-end sm:self-auto">
                   {confirmingClear ? (
                     <div className="flex items-center gap-2">
-                      <span className={`text-[11px] text-rose-600 dark:text-rose-400 font-medium ${isAr ? "font-arabic" : ""}`}>
+                      <span className={`text-[11px] text-rose-600 dark:text-rose-400 font-medium ${langFont}`}>
                         {t.confirmClear}
                       </span>
                       <button
@@ -435,9 +431,9 @@ const KeyGridComponent: React.FC<KeyGridProps> = ({
                           onClearUsed();
                           setConfirmingClear(false);
                         }}
-                        className="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold shadow-xs transition-colors"
+                        className={`px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold shadow-xs transition-colors ${langFont}`}
                       >
-                        {isAr ? "تأكيد" : "Yes, clear"}
+                        {t.pagination.yesClear}
                       </button>
                       <button
                         type="button"
@@ -446,14 +442,14 @@ const KeyGridComponent: React.FC<KeyGridProps> = ({
                           playHapticSound('click');
                           setConfirmingClear(false);
                         }}
-                        className="px-3 py-1.5 rounded-lg bg-zinc-200 hover:bg-zinc-300 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-200 text-xs font-medium transition-colors"
+                        className={`px-3 py-1.5 rounded-lg bg-zinc-200 hover:bg-zinc-300 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-200 text-xs font-medium transition-colors ${langFont}`}
                       >
-                        {isAr ? "إلغاء" : "Cancel"}
+                        {t.pagination.cancel}
                       </button>
                     </div>
                   ) : (
                     <Tooltip
-                      content={isAr ? "مسح جميع المفاتيح التي تم نسخها" : "Clear all copied keys history"}
+                      content={t.pagination.clearTooltip}
                       position="top"
                       dotColor="rose"
                     >
@@ -464,9 +460,7 @@ const KeyGridComponent: React.FC<KeyGridProps> = ({
                           playHapticSound('click');
                           setConfirmingClear(true);
                         }}
-                        className={`flex items-center gap-1 text-[11px] text-zinc-500 hover:text-rose-600 dark:text-zinc-400 dark:hover:text-rose-400 transition-colors ${
-                          isAr ? "font-arabic" : ""
-                        }`}
+                        className={`flex items-center gap-1 text-[11px] text-zinc-500 hover:text-rose-600 dark:text-zinc-400 dark:hover:text-rose-400 transition-colors ${langFont}`}
                       >
                         <Trash2 className="w-3 h-3" />
                         <span>{t.clearHistory}</span>
@@ -553,15 +547,15 @@ const KeyGridComponent: React.FC<KeyGridProps> = ({
                     whileHover={isLoadingMore ? undefined : { scale: 1.03, y: -1 }}
                     whileTap={isLoadingMore ? undefined : { scale: 0.96 }}
                     transition={{ duration: 0.16, ease: "easeOut" }}
-                    aria-label={isAr ? "عرض المزيد من المفاتيح" : "Show more keys"}
-                    className="group flex items-center gap-2 px-6 py-2.5 rounded-full bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700/80 hover:bg-zinc-50 dark:hover:bg-zinc-800 disabled:opacity-60 text-xs sm:text-sm font-semibold text-zinc-800 dark:text-zinc-200 shadow-sm hover:shadow transition-colors duration-150"
+                    aria-label={t.keyCard.showMore}
+                    className={`group flex items-center gap-2 px-6 py-2.5 rounded-full bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700/80 hover:bg-zinc-50 dark:hover:bg-zinc-800 disabled:opacity-60 text-xs sm:text-sm font-semibold text-zinc-800 dark:text-zinc-200 shadow-sm hover:shadow transition-colors duration-150 ${langFont}`}
                   >
                     <span>
                       {isLoadingMore
-                        ? (isAr ? "جاري التحميل..." : "Loading...")
-                        : isAr
-                        ? `عرض المزيد (يُعرض ${visibleItems.length.toLocaleString()} من ${effectiveTotal.toLocaleString()} مفتاح)`
-                        : `Show More (${visibleItems.length.toLocaleString()} of ${effectiveTotal.toLocaleString()} keys)`}
+                        ? t.pagination.loading
+                        : t.pagination.showMore
+                            .replace("{shown}", visibleItems.length.toLocaleString())
+                            .replace("{total}", effectiveTotal.toLocaleString())}
                     </span>
                     <ChevronDown className={`w-4 h-4 text-zinc-400 dark:text-zinc-400 transition-transform duration-200 ${isLoadingMore ? "animate-bounce" : "group-hover:translate-y-0.5"}`} />
                   </motion.button>
@@ -569,10 +563,8 @@ const KeyGridComponent: React.FC<KeyGridProps> = ({
               )}
 
               {isCapped && useServerPagination && !canLoadMore && (
-                <p className={`text-center text-xs text-zinc-500 dark:text-zinc-400 mt-8 ${isAr ? "font-arabic" : ""}`}>
-                  {isAr
-                    ? "تم عرض أحدث المفاتيح. استخدم شريط البحث أعلاه للعثور على أي رمز محدد."
-                    : "Showing top results. Use the search bar above to look up any specific key across the full directory."}
+                <p className={`text-center text-xs text-zinc-500 dark:text-zinc-400 mt-8 ${langFont}`}>
+                  {t.pagination.cappedHint}
                 </p>
               )}
             </div>
@@ -593,13 +585,11 @@ const KeyGridComponent: React.FC<KeyGridProps> = ({
                 </div>
               </div>
 
-              <h3 className={`text-base sm:text-lg font-bold text-zinc-900 dark:text-white mb-2 ${isAr ? "font-arabic" : ""}`}>
+              <h3 className={`text-base sm:text-lg font-bold text-zinc-900 dark:text-white mb-2 ${langFont}`}>
                 {t.emptyUsed.title}
               </h3>
-              <p className={`text-xs sm:text-sm text-zinc-600 dark:text-zinc-400 max-w-sm mx-auto mb-6 leading-relaxed ${isAr ? "font-arabic" : ""}`}>
-                {isAr
-                  ? "انسخ أي رمز أو استخدمه وسيظهر هنا تلقائياً لتتبع مفاتيحك أثناء التسجيل."
-                  : "Copy a key and it shows up here. Keep track of what you've tested during registration."}
+              <p className={`text-xs sm:text-sm text-zinc-600 dark:text-zinc-400 max-w-sm mx-auto mb-6 leading-relaxed ${langFont}`}>
+                {t.emptyUsed.description}
               </p>
 
               <motion.button
@@ -607,9 +597,9 @@ const KeyGridComponent: React.FC<KeyGridProps> = ({
                 onClick={() => handleTabClick("all")}
                 whileHover={{ scale: 1.04 }}
                 whileTap={{ scale: 0.96 }}
-                className="px-5 py-2.5 rounded-full bg-emerald-600 hover:bg-emerald-500 text-xs sm:text-sm text-white font-semibold shadow-sm transition-colors"
+                className={`px-5 py-2.5 rounded-full bg-emerald-600 hover:bg-emerald-500 text-xs sm:text-sm text-white font-semibold shadow-sm transition-colors ${langFont}`}
               >
-                {isAr ? "استعراض جميع المفاتيح" : "Browse all keys"}
+                {t.pagination.browseAll}
               </motion.button>
             </motion.div>
           ) : (
@@ -624,10 +614,10 @@ const KeyGridComponent: React.FC<KeyGridProps> = ({
               <div className="w-14 h-14 rounded-2xl bg-zinc-100 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400 flex items-center justify-center mx-auto mb-4 border border-zinc-200 dark:border-zinc-700/60 shadow-xs">
                 <Inbox className="w-7 h-7" />
               </div>
-              <h3 className={`text-base sm:text-lg font-bold text-zinc-900 dark:text-white mb-1.5 ${isAr ? "font-arabic" : ""}`}>
+              <h3 className={`text-base sm:text-lg font-bold text-zinc-900 dark:text-white mb-1.5 ${langFont}`}>
                 {t.empty.title}
               </h3>
-              <p className={`text-xs sm:text-sm text-zinc-600 dark:text-zinc-400 mb-6 ${isAr ? "font-arabic" : ""}`}>
+              <p className={`text-xs sm:text-sm text-zinc-600 dark:text-zinc-400 mb-6 ${langFont}`}>
                 {t.empty.description}
               </p>
 
@@ -638,7 +628,7 @@ const KeyGridComponent: React.FC<KeyGridProps> = ({
                     whileHover={{ scale: 1.04 }}
                     whileTap={{ scale: 0.96 }}
                     aria-label={t.empty.clearFilters}
-                    className="px-4 py-2 rounded-full bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-xs sm:text-sm text-zinc-800 dark:text-white font-medium transition-colors"
+                    className={`px-4 py-2 rounded-full bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-xs sm:text-sm text-zinc-800 dark:text-white font-medium transition-colors ${langFont}`}
                   >
                     {t.empty.clearFilters}
                   </motion.button>
@@ -648,7 +638,7 @@ const KeyGridComponent: React.FC<KeyGridProps> = ({
                   whileHover={{ scale: 1.04 }}
                   whileTap={{ scale: 0.96 }}
                   aria-label={t.shareCodeBtn}
-                  className="px-5 py-2 rounded-full bg-emerald-600 hover:bg-emerald-500 text-xs sm:text-sm text-white font-semibold shadow-sm transition-colors"
+                  className={`px-5 py-2 rounded-full bg-emerald-600 hover:bg-emerald-500 text-xs sm:text-sm text-white font-semibold shadow-sm transition-colors ${langFont}`}
                 >
                   {t.shareCodeBtn}
                 </motion.button>

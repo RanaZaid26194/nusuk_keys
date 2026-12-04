@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Download, Share2, PlusSquare, X } from "lucide-react";
 import { Language } from "@/lib/types";
 import { translations } from "@/lib/translations";
+import { getLangFontClass } from "@/lib/i18n";
 import { playHapticSound } from "@/lib/audio";
 import { safeGet, safeSet } from "@/lib/safeStorage";
 
@@ -23,7 +24,7 @@ export const PWAInstallPrompt: React.FC<PWAInstallPromptProps> = ({ lang }) =>
   const [isIOS, setIsIOS] = useState(false);
 
   const t = translations[lang];
-  const isAr = lang === "ar";
+  const langFont = getLangFontClass(lang);
 
   useEffect(() =>
   {
@@ -112,13 +113,11 @@ export const PWAInstallPrompt: React.FC<PWAInstallPromptProps> = ({ lang }) =>
                 {isIOS ? <Share2 className="w-5 h-5" /> : <Download className="w-5 h-5" />}
               </div>
               <div>
-                <h4 className={`text-sm font-bold text-zinc-900 dark:text-white ${isAr ? "font-arabic" : ""}`}>
-                  {t.install?.title || "Add to Home Screen"}
+                <h4 className={`text-sm font-bold text-zinc-900 dark:text-white ${langFont}`}>
+                  {t.install.title}
                 </h4>
-                <p className={`text-xs text-zinc-500 dark:text-zinc-400 mt-0.5 leading-relaxed ${isAr ? "font-arabic" : ""}`}>
-                  {isIOS
-                    ? (t.install?.iosInstruction || "Tap Share below, then 'Add to Home Screen'")
-                    : (t.install?.desc || "Install for instant one-tap access on your pilgrimage")}
+                <p className={`text-xs text-zinc-500 dark:text-zinc-400 mt-0.5 leading-relaxed ${langFont}`}>
+                  {isIOS ? t.install.iosInstruction : t.install.desc}
                 </p>
               </div>
             </div>
@@ -126,7 +125,7 @@ export const PWAInstallPrompt: React.FC<PWAInstallPromptProps> = ({ lang }) =>
             <button
               type="button"
               onClick={handleDismiss}
-              aria-label={t.install?.dismiss || "Dismiss"}
+              aria-label={t.install.dismiss}
               className="p-1 rounded-lg text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200 transition-colors"
             >
               <X className="w-4 h-4" />
@@ -137,11 +136,9 @@ export const PWAInstallPrompt: React.FC<PWAInstallPromptProps> = ({ lang }) =>
             <button
               type="button"
               onClick={handleDismiss}
-              className={`px-3 py-1 text-xs text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200 font-medium transition-colors ${
-                isAr ? "font-arabic" : ""
-              }`}
+              className={`px-3 py-1 text-xs text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200 font-medium transition-colors ${langFont}`}
             >
-              {t.install?.dismiss || "Not now"}
+              {t.install.dismiss}
             </button>
 
             {!isIOS && deferredPrompt && (
@@ -150,19 +147,17 @@ export const PWAInstallPrompt: React.FC<PWAInstallPromptProps> = ({ lang }) =>
                 onClick={handleInstallClick}
                 whileHover={{ scale: 1.03 }}
                 whileTap={{ scale: 0.96 }}
-                className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold shadow-xs transition-colors ${
-                  isAr ? "font-arabic" : ""
-                }`}
+                className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold shadow-xs transition-colors ${langFont}`}
               >
                 <Download className="w-3.5 h-3.5" />
-                <span>{t.install?.button || "Install App"}</span>
+                <span>{t.install.button}</span>
               </motion.button>
             )}
 
             {isIOS && (
               <div className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 px-2.5 py-1 rounded-lg border border-emerald-500/20">
                 <PlusSquare className="w-3.5 h-3.5" />
-                <span className={isAr ? "font-arabic" : ""}>Share → Add to Home Screen</span>
+                <span className={langFont}>{t.install.iosActionChip}</span>
               </div>
             )}
           </div>

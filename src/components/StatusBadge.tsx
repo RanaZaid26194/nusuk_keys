@@ -12,6 +12,7 @@ import {
   type KeyStatus,
 } from "@/lib/keyStatus";
 import { translations } from "@/lib/translations";
+import { getLangFontClass } from "@/lib/i18n";
 import type { Language } from "@/lib/types";
 import { Tooltip } from "./Tooltip";
 
@@ -134,6 +135,7 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({ status, lang, compact 
   const [shineComplete, setShineComplete] = useState(false);
 
   const isAr = lang === "ar";
+  const langFont = getLangFontClass(lang);
   const spec = BADGE_SPECS[status];
   const { Icon } = spec;
   const label = getBadgeLabel(status, lang, compact);
@@ -158,7 +160,7 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({ status, lang, compact 
           animate={{ opacity: 1, scale: 1 }}
           exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.92 }}
           transition={{ duration: 0.13, ease: "easeOut" }}
-          className={`relative inline-flex items-center gap-1.5 h-6 ps-2 pe-2.5 rounded-full border text-xs whitespace-nowrap select-none cursor-help transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-offset-white dark:focus-visible:ring-offset-zinc-900 ${spec.pillClasses} ${spec.ringClasses}`}
+          className={`relative inline-flex items-center gap-1.5 min-h-6 py-0.5 ps-2 pe-2.5 rounded-full border text-xs whitespace-nowrap select-none cursor-help transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-offset-white dark:focus-visible:ring-offset-zinc-900 ${spec.pillClasses} ${spec.ringClasses}`}
         >
           {/* One-shot metallic glint inside its own clipped box so button scrollWidth stays exact */}
           {status === "verified" && !shouldReduceMotion && !shineComplete && (
@@ -174,7 +176,7 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({ status, lang, compact 
           )}
 
           <Icon className={`w-3.5 h-3.5 flex-shrink-0 ${spec.iconClasses}`} aria-hidden="true" />
-          <span className={isAr ? "font-arabic leading-[1.35]" : "leading-none"}>{label}</span>
+          <span className={lang === "ar" || lang === "bn" ? `${langFont} leading-[1.35]` : "leading-none"}>{label}</span>
         </motion.button>
       </AnimatePresence>
     </Tooltip>

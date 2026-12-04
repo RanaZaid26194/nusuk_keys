@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Amiri } from "next/font/google";
+import { Inter, Amiri, Noto_Sans_Bengali } from "next/font/google";
 import { Analytics } from "@vercel/analytics/react";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import "./globals.css";
@@ -15,6 +15,13 @@ const amiri = Amiri({
   subsets: ["arabic"],
   weight: ["400", "700"],
   variable: "--font-amiri",
+  display: "swap",
+});
+
+const notoSansBengali = Noto_Sans_Bengali({
+  subsets: ["bengali"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-bengali",
   display: "swap",
 });
 
@@ -59,6 +66,12 @@ export const metadata: Metadata = {
     "رموز نسك",
     "رموز احالة نسك",
     "اكواد نسك",
+    "Kunci Tantangan Nusuk",
+    "Kode Referral Nusuk",
+    "Nusuk Umrah Indonesia",
+    "নুসুক চ্যালেঞ্জ কী",
+    "নুসুক রেফারেল কোড",
+    "Nusuk Bangladesh",
   ],
   authors: [{ name: "Nusuk Keys", url: siteUrl }],
   creator: "Nusuk Keys",
@@ -73,6 +86,8 @@ export const metadata: Metadata = {
     languages: {
       "en": "/?lang=en",
       "ar": "/?lang=ar",
+      "id": "/?lang=id",
+      "bn": "/?lang=bn",
     },
   },
   openGraph: {
@@ -81,7 +96,7 @@ export const metadata: Metadata = {
     url: siteUrl,
     siteName: "Nusuk Keys",
     locale: "en_US",
-    alternateLocale: ["ar_SA"],
+    alternateLocale: ["ar_SA", "id_ID", "bn_BD"],
     type: "website",
     images: [
       {
@@ -150,7 +165,7 @@ const jsonLd = {
       "url": siteUrl,
       "name": "Nusuk Keys",
       "description": "Directory of Nusuk challenge keys shared by pilgrims for pilgrims.",
-      "inLanguage": ["en", "ar"],
+      "inLanguage": ["en", "ar", "id", "bn"],
     },
     {
       "@type": "FAQPage",
@@ -244,7 +259,7 @@ export default function RootLayout({
         />
       </head>
       <body
-        className={`${inter.variable} ${amiri.variable} font-sans antialiased bg-zinc-50 dark:bg-[#09090b] text-zinc-900 dark:text-zinc-100 min-h-screen selection:bg-emerald-500/20 selection:text-emerald-900 dark:selection:text-emerald-200 transition-colors duration-200`}
+        className={`${inter.variable} ${amiri.variable} ${notoSansBengali.variable} font-sans antialiased bg-zinc-50 dark:bg-[#09090b] text-zinc-900 dark:text-zinc-100 min-h-screen selection:bg-emerald-500/20 selection:text-emerald-900 dark:selection:text-emerald-200 transition-colors duration-200`}
       >
         {children}
 

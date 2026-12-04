@@ -5,6 +5,7 @@ import { motion } from "framer-motion";
 import { KeyRound, ShieldCheck, Copy, Activity, ArrowRight, ArrowLeft, Info } from "lucide-react";
 import { Language, Stats } from "@/lib/types";
 import { translations } from "@/lib/translations";
+import { getLangFontClass } from "@/lib/i18n";
 import { NumberCounter } from "./NumberCounter";
 import { playHapticSound } from "@/lib/audio";
 import { DailyAyah } from "./DailyAyah";
@@ -28,6 +29,7 @@ const HeroComponent: React.FC<HeroProps> = ({
 }) => {
   const t = translations[lang];
   const isAr = lang === "ar";
+  const langFont = getLangFontClass(lang);
 
   const canHover = useCanHover();
   const buttonRef = React.useRef<HTMLButtonElement>(null);
@@ -80,35 +82,32 @@ const HeroComponent: React.FC<HeroProps> = ({
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center relative z-10">
         {/* Minimal Animated Badge */}
-        <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300 text-xs sm:text-sm font-medium mb-5 shadow-sm transition-colors">
+        <div className={`inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300 text-xs sm:text-sm font-medium mb-5 shadow-sm transition-colors ${langFont}`}>
           <span className="relative flex h-2 w-2">
             <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
             <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-400" />
           </span>
-          <span>{isAr ? "مفاتيح نسك" : "Nusuk Keys"}</span>
+          <span>{t.siteTitle}</span>
         </div>
 
         {/* Immediate Semantic Heading for Instant LCP */}
         <h1
-          className={`text-3xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-zinc-900 dark:text-white max-w-3xl mx-auto leading-tight transition-colors ${
-            isAr ? "font-arabic leading-[1.3] sm:leading-[1.3]" : ""
+          className={`text-3xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-zinc-900 dark:text-white max-w-3xl mx-auto transition-colors ${
+            isAr
+              ? "font-arabic leading-[1.3] sm:leading-[1.3]"
+              : lang === "bn"
+                ? "font-bengali leading-[1.28] sm:leading-[1.25]"
+                : "leading-tight"
           }`}
         >
-          {isAr ? (
-            <>
-              استكشف وشارك <span className="text-zinc-900 dark:text-zinc-100">مفاتيح تحدي نسك</span>
-            </>
-          ) : (
-            <>
-              Discover & Share <span className="text-zinc-900 dark:text-zinc-100">Nusuk Challenge Keys</span>
-            </>
-          )}
+          {t.heroHeadingPrefix}{" "}
+          <span className="text-zinc-900 dark:text-zinc-100">{t.heroHeadingHighlight}</span>
         </h1>
 
         {/* Subtitle */}
         <p
-          className={`mt-4 text-sm sm:text-base text-zinc-600 dark:text-zinc-400 max-w-2xl mx-auto leading-relaxed transition-colors ${
-            isAr ? "font-arabic text-base sm:text-lg" : ""
+          className={`mt-4 text-sm sm:text-base text-zinc-600 dark:text-zinc-400 max-w-2xl mx-auto leading-relaxed transition-colors ${langFont} ${
+            isAr ? "text-base sm:text-lg" : ""
           }`}
         >
           {t.heroDescription}
@@ -135,7 +134,7 @@ const HeroComponent: React.FC<HeroProps> = ({
               className="group flex items-center gap-2.5 px-7 sm:px-9 py-3 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm sm:text-base shadow-lg shadow-emerald-600/25 dark:shadow-emerald-950/60 transition-colors duration-150 touch-manipulation cursor-pointer"
             >
               <KeyRound className="w-4 h-4 sm:w-5 sm:h-5 transition-transform duration-200 group-hover:scale-110 group-hover:rotate-6" />
-              <span className={isAr ? "font-arabic text-base sm:text-lg" : ""}>{t.shareCodeBtn}</span>
+              <span className={`${langFont} ${isAr ? "text-base sm:text-lg" : ""}`}>{t.shareCodeBtn}</span>
               <ArrowIcon className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-1 rtl:group-hover:-translate-x-1" />
             </motion.button>
 
@@ -190,7 +189,7 @@ const HeroComponent: React.FC<HeroProps> = ({
             <div className="text-xl sm:text-3xl font-bold text-zinc-900 dark:text-white tracking-tight font-mono transition-colors">
               <NumberCounter value={stats.totalKeys} />
             </div>
-            <div className={`text-[11px] sm:text-xs text-zinc-600 dark:text-zinc-400 mt-0.5 sm:mt-1 ${isAr ? "font-arabic" : ""}`}>
+            <div className={`text-[11px] sm:text-xs text-zinc-600 dark:text-zinc-400 mt-0.5 sm:mt-1 ${langFont}`}>
               {t.stats.totalKeys}
             </div>
           </motion.div>
@@ -212,7 +211,7 @@ const HeroComponent: React.FC<HeroProps> = ({
             <div className="text-xl sm:text-3xl font-bold text-zinc-900 dark:text-white tracking-tight font-mono transition-colors">
               <NumberCounter value={stats.successRate} suffix="%" />
             </div>
-            <div className={`text-[11px] sm:text-xs text-zinc-600 dark:text-zinc-400 mt-0.5 sm:mt-1 ${isAr ? "font-arabic" : ""}`}>
+            <div className={`text-[11px] sm:text-xs text-zinc-600 dark:text-zinc-400 mt-0.5 sm:mt-1 ${langFont}`}>
               {t.stats.activeRate}
             </div>
           </motion.div>
@@ -234,7 +233,7 @@ const HeroComponent: React.FC<HeroProps> = ({
             <div className="text-xl sm:text-3xl font-bold text-zinc-900 dark:text-white tracking-tight font-mono transition-colors">
               <NumberCounter value={stats.totalCopies} />
             </div>
-            <div className={`text-[11px] sm:text-xs text-zinc-600 dark:text-zinc-400 mt-0.5 sm:mt-1 ${isAr ? "font-arabic" : ""}`}>
+            <div className={`text-[11px] sm:text-xs text-zinc-600 dark:text-zinc-400 mt-0.5 sm:mt-1 ${langFont}`}>
               {t.stats.totalCopies}
             </div>
           </motion.div>
@@ -253,14 +252,14 @@ const HeroComponent: React.FC<HeroProps> = ({
             <div className="flex items-center justify-center w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 mx-auto mb-1.5 sm:mb-2 transition-all duration-200 group-hover:scale-110 group-hover:bg-emerald-50 dark:group-hover:bg-emerald-950/40">
               <Activity className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-600 dark:text-emerald-400" />
             </div>
-            <div className="flex items-center justify-center gap-1.5 sm:gap-2 text-xl sm:text-3xl font-bold text-zinc-900 dark:text-white tracking-tight transition-colors">
+            <div className={`flex items-center justify-center gap-1.5 sm:gap-2 text-xl sm:text-3xl font-bold text-zinc-900 dark:text-white tracking-tight transition-colors ${langFont}`}>
               <span className="relative flex h-2.5 w-2.5 sm:h-3 sm:w-3">
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
                 <span className="relative inline-flex rounded-full h-2.5 w-2.5 sm:h-3 sm:w-3 bg-emerald-500" />
               </span>
-              <span>{isConnectedToSupabase ? (isAr ? "مباشر" : "Sync") : (isAr ? "نشط" : "Active")}</span>
+              <span>{isConnectedToSupabase ? t.stats.syncLabel : t.stats.activeLabel}</span>
             </div>
-            <div className={`text-[11px] sm:text-xs text-zinc-600 dark:text-zinc-400 mt-0.5 sm:mt-1 ${isAr ? "font-arabic" : ""}`}>
+            <div className={`text-[11px] sm:text-xs text-zinc-600 dark:text-zinc-400 mt-0.5 sm:mt-1 ${langFont}`}>
               {t.stats.liveStatus}
             </div>
           </motion.div>

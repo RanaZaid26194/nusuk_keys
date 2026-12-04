@@ -45,8 +45,9 @@ const config: Config = {
         xs: '0 1px 2px 0 rgb(0 0 0 / 0.05)',
       },
       fontFamily: {
-        sans: ['var(--font-inter)', 'system-ui', 'sans-serif'],
+        sans: ['var(--font-inter)', 'var(--font-bengali)', 'system-ui', 'sans-serif'],
         arabic: ['var(--font-amiri)', 'serif'],
+        bengali: ['var(--font-bengali)', 'system-ui', 'sans-serif'],
         nastaliq: ['"Noto Nastaliq Urdu"', 'var(--font-amiri)', 'serif'],
       },
       keyframes: {

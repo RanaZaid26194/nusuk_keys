@@ -11,6 +11,8 @@ export interface DailyAyahData
   numberInSurah: number;
   arabic: string;
   english: string;
+  indonesian?: string;
+  bengali?: string;
 }
 
 export type AyahSource = 'api' | 'fallback' | 'static';
@@ -23,7 +25,7 @@ export interface DailyAyahCache
   ayah: DailyAyahData;
 }
 
-export const STORAGE_KEY = 'nusuk_daily_ayah_v1';
+export const STORAGE_KEY = 'nusuk_daily_ayah_v2';
 export const TOTAL_AYAHS = 6236;
 export const MAX_ATTEMPTS = 5;
 export const TIMEOUT_MS = 5000;
@@ -40,7 +42,9 @@ export const STATIC_5_2_FALLBACK: DailyAyahData =
   surahNameAr: "سُورَةُ المَائـِدَةِ",
   numberInSurah: 2,
   arabic: "وَتَعَاوَنُوا۟ عَلَى ٱلْبِرِّ وَٱلتَّقْوَىٰ ۖ وَلَا تَعَاوَنُوا۟ عَلَى ٱلْإِثْمِ وَٱلْعُدْوَٰنِ",
-  english: "And cooperate in righteousness and piety, but do not cooperate in sin and aggression."
+  english: "And cooperate in righteousness and piety, but do not cooperate in sin and aggression.",
+  indonesian: "Dan tolong-menolonglah kamu dalam (mengerjakan) kebajikan dan takwa, dan jangan tolong-menolong dalam berbuat dosa dan permusuhan.",
+  bengali: "সৎকর্ম ও খোদাভীতিতে একে অন্যের সাহায্য কর। পাপ ও সীমালঙ্ঘনের ব্যাপারে একে অন্যের সহায়তা করো না।"
 };
 
 // 32-bit FNV-1a hash to turn date string into a solid prng seed
@@ -150,7 +154,7 @@ export async function fetchCandidateAyah(
 {
   try
   {
-    const url = `https://api.alquran.cloud/v1/ayah/${globalNumber}/editions/quran-uthmani,en.sahih`;
+    const url = `https://api.alquran.cloud/v1/ayah/${globalNumber}/editions/quran-uthmani,en.sahih,id.indonesian,bn.bengali`;
     const res = await fetch(url, { signal });
     if (!res.ok)
       return null;
@@ -164,12 +168,20 @@ export async function fetchCandidateAyah(
     const sahih = json.data.find(
       (e: any) => e.edition?.identifier === 'en.sahih'
     );
+    const idEd = json.data.find(
+      (e: any) => e.edition?.identifier === 'id.indonesian'
+    );
+    const bnEd = json.data.find(
+      (e: any) => e.edition?.identifier === 'bn.bengali'
+    );
 
     if (!uthmani || !sahih)
       return null;
 
     const arabic = (uthmani.text || '').trim();
     const english = (sahih.text || '').trim();
+    const indonesian = (idEd?.text || '').trim() || undefined;
+    const bengali = (bnEd?.text || '').trim() || undefined;
 
     if (!arabic || !english)
       return null;
@@ -197,7 +209,9 @@ export async function fetchCandidateAyah(
       surahNameAr,
       numberInSurah,
       arabic,
-      english
+      english,
+      indonesian,
+      bengali
     };
   }
   catch
@@ -214,7 +228,9 @@ export const LONGEST_ALLOWED_AYAH: DailyAyahData =
   surahNameAr: "سُورَةُ الجُمُعَةِ",
   numberInSurah: 10,
   arabic: "فَإِذَا قُضِيَتِ ٱلصَّلَوٰةُ فَٱنتَشِرُوا۟ فِى ٱلْأَرْضِ وَٱبْتَغُوا۟ مِن فَضْلِ ٱللَّهِ وَٱذْكُرُوا۟ ٱللَّهَ كَثِيرًۭا لَّعَلَّكُمْ تُفْلِحُونَ",
-  english: "And when the prayer has been concluded, disperse within the land and seek from the bounty of Allah, and remember Allah often that you may succeed."
+  english: "And when the prayer has been concluded, disperse within the land and seek from the bounty of Allah, and remember Allah often that you may succeed.",
+  indonesian: "Apabila salat telah dilaksanakan, maka bertebaranlah kamu di bumi; carilah karunia Allah dan ingatlah Allah banyak-banyak agar kamu beruntung.",
+  bengali: "অতঃপর নামায সমাপ্ত হলে তোমরা পৃথিবীতে ছড়িয়ে পড় এবং আল্লাহর অনুগ্রহ তালাশ কর ও আল্লাহকে অধিক স্মরণ কর, যাতে তোমরা সফলকাম হও।"
 };
 
 // main resolver pipeline

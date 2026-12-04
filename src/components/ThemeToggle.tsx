@@ -5,6 +5,8 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Sun, Moon } from "lucide-react";
 import { playHapticSound } from "@/lib/audio";
 import { Tooltip } from "./Tooltip";
+import { Language } from "@/lib/types";
+import { translations } from "@/lib/translations";
 import {
   ThemeMode,
   ResolvedTheme,
@@ -16,10 +18,11 @@ import {
 
 interface ThemeToggleProps
 {
+  lang?: Language;
   isAr?: boolean;
 }
 
-export const ThemeToggle: React.FC<ThemeToggleProps> = ({ isAr = false }) =>
+export const ThemeToggle: React.FC<ThemeToggleProps> = ({ lang, isAr = false }) =>
 {
   const [themeMode, setThemeMode] = useState<ThemeMode>("system");
   const [resolvedTheme, setResolvedTheme] = useState<ResolvedTheme>("dark");
@@ -75,9 +78,9 @@ export const ThemeToggle: React.FC<ThemeToggleProps> = ({ isAr = false }) =>
     }
   };
 
-  const label = isAr
-    ? (resolvedTheme === "dark" ? "تفعيل المظهر الفاتح" : "تفعيل المظهر الداكن")
-    : (resolvedTheme === "dark" ? "Switch to light theme" : "Switch to dark theme");
+  const effectiveLang: Language = lang ?? (isAr ? "ar" : "en");
+  const tTheme = translations[effectiveLang].theme;
+  const label = resolvedTheme === "dark" ? tTheme.switchToLight : tTheme.switchToDark;
 
   return (
     <Tooltip

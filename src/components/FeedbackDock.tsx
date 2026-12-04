@@ -25,7 +25,6 @@ export const FeedbackDock: React.FC<FeedbackDockProps> = ({
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [swipeDismiss, setSwipeDismiss] = useState<"left" | "right" | null>(null);
   const autoDismissTimerRef = useRef<NodeJS.Timeout | null>(null);
-  const isAr = lang === "ar";
   const t = translations[lang].feedbackDock;
 
   // Motion values for smooth interactive horizontal drag & fade
@@ -98,7 +97,7 @@ export const FeedbackDock: React.FC<FeedbackDockProps> = ({
       autoDismissTimerRef.current = null;
     }
 
-    setStatusMessage(t.unmarkedUnused || (isAr ? "أعيد كغير مستخدم" : "Marked as unused"));
+    setStatusMessage(t.unmarkedUnused);
     try {
       playHapticSound("click");
     } catch {

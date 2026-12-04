@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { X, Flag, Mail, Copy, Check, AlertCircle, Clock, ShieldAlert } from "lucide-react";
 import { Language } from "@/lib/types";
 import { translations } from "@/lib/translations";
+import { isRtlLanguage, getLangFontClass } from "@/lib/i18n";
 import { playHapticSound } from "@/lib/audio";
 import { checkReportRateLimit, recordReportRateLimit } from "@/lib/security";
 
@@ -32,7 +33,8 @@ export const ReportModal: React.FC<ReportModalProps> = ({
   const [cooldown, setCooldown] = useState(0);
 
   const t = translations[lang];
-  const isAr = lang === "ar";
+  const isRtl = isRtlLanguage(lang);
+  const langFont = getLangFontClass(lang);
   const modalRef = useRef<HTMLDivElement>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
 
@@ -207,7 +209,7 @@ export const ReportModal: React.FC<ReportModalProps> = ({
         <button
           onClick={handleClose}
           aria-label={t.reportModal.close}
-          className={`absolute top-4 sm:top-5 ${isAr ? "left-4 sm:left-5" : "right-4 sm:right-5"} p-2 min-w-[36px] min-h-[36px] flex items-center justify-center rounded-xl text-zinc-400 hover:text-zinc-700 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors z-20`}
+          className={`absolute top-4 sm:top-5 ${isRtl ? "left-4 sm:left-5" : "right-4 sm:right-5"} p-2 min-w-[36px] min-h-[36px] flex items-center justify-center rounded-xl text-zinc-400 hover:text-zinc-700 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors z-20`}
         >
           <X className="w-4 h-4" />
         </button>
@@ -218,10 +220,10 @@ export const ReportModal: React.FC<ReportModalProps> = ({
             <Flag className="w-5 h-5 stroke-[2.2]" />
           </div>
           <div>
-            <h2 id="report-modal-title" className={`text-base sm:text-lg font-bold text-zinc-900 dark:text-white leading-snug ${isAr ? "font-arabic" : ""}`}>
+            <h2 id="report-modal-title" className={`text-base sm:text-lg font-bold text-zinc-900 dark:text-white leading-snug ${langFont}`}>
               {t.reportModal.title}
             </h2>
-            <p className={`text-xs text-zinc-500 dark:text-zinc-400 mt-0.5 ${isAr ? "font-arabic" : ""}`}>
+            <p className={`text-xs text-zinc-500 dark:text-zinc-400 mt-0.5 ${langFont}`}>
               {t.reportModal.subtitle}
             </p>
           </div>
@@ -231,7 +233,7 @@ export const ReportModal: React.FC<ReportModalProps> = ({
         {cooldown > 0 && (
           <div className="mb-4 flex items-center gap-2 p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-700 dark:text-amber-300 text-xs font-medium">
             <Clock className="w-4 h-4 flex-shrink-0 animate-pulse text-amber-500" />
-            <span className={isAr ? "font-arabic" : ""}>
+            <span className={langFont}>
               {t.reportModal.cooldownWarning.replace("{s}", cooldown.toString())}
             </span>
           </div>
@@ -239,7 +241,7 @@ export const ReportModal: React.FC<ReportModalProps> = ({
 
         {/* Key Code Input */}
         <div className="mb-4">
-          <label htmlFor="report-key-input" className={`block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1.5 ${isAr ? "font-arabic" : ""}`}>
+          <label htmlFor="report-key-input" className={`block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1.5 ${langFont}`}>
             {t.reportModal.keyLabel}
           </label>
           <input
@@ -255,7 +257,7 @@ export const ReportModal: React.FC<ReportModalProps> = ({
 
         {/* Issue Reason Chips */}
         <div className="mb-4">
-          <label className={`block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-2 ${isAr ? "font-arabic" : ""}`}>
+          <label className={`block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-2 ${langFont}`}>
             {t.reportModal.reasonLabel}
           </label>
           <div className="grid grid-cols-2 gap-2">
@@ -269,11 +271,11 @@ export const ReportModal: React.FC<ReportModalProps> = ({
                     playHapticSound("click");
                     setReason(r);
                   }}
-                  className={`flex items-center gap-2 p-2.5 rounded-xl text-xs font-medium text-left transition-all border ${
+                  className={`flex items-center gap-2 p-2.5 rounded-xl text-xs font-medium text-start transition-all border ${
                     isSelected
                       ? "bg-rose-500/10 dark:bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/40 shadow-xs font-semibold"
                       : "bg-zinc-50 dark:bg-zinc-800/50 text-zinc-700 dark:text-zinc-300 border-zinc-200 dark:border-zinc-800 hover:border-zinc-300 dark:hover:border-zinc-700"
-                  } ${isAr ? "font-arabic text-right justify-between" : ""}`}
+                  } ${langFont} ${isRtl ? "justify-between" : ""}`}
                 >
                   <span className="flex-1 truncate">{t.reportModal.reasons[r]}</span>
                   {isSelected && <Check className="w-3.5 h-3.5 text-rose-600 dark:text-rose-400 flex-shrink-0" />}
@@ -285,7 +287,7 @@ export const ReportModal: React.FC<ReportModalProps> = ({
 
         {/* Additional Notes (Optional) */}
         <div className="mb-5">
-          <label htmlFor="report-notes-input" className={`block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1.5 ${isAr ? "font-arabic" : ""}`}>
+          <label htmlFor="report-notes-input" className={`block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1.5 ${langFont}`}>
             {t.reportModal.notesLabel}
           </label>
           <textarea
@@ -294,7 +296,7 @@ export const ReportModal: React.FC<ReportModalProps> = ({
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
             placeholder={t.reportModal.notesPlaceholder}
-            className={`w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-800/80 border border-zinc-200 dark:border-zinc-700 text-zinc-900 dark:text-white text-xs placeholder:text-zinc-400 dark:placeholder:text-zinc-500 focus:outline-none focus:ring-2 focus:ring-rose-500/30 focus:border-rose-500 transition-all resize-none ${isAr ? "font-arabic" : ""}`}
+            className={`w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-800/80 border border-zinc-200 dark:border-zinc-700 text-zinc-900 dark:text-white text-xs placeholder:text-zinc-400 dark:placeholder:text-zinc-500 focus:outline-none focus:ring-2 focus:ring-rose-500/30 focus:border-rose-500 transition-all resize-none ${langFont}`}
           />
         </div>
 
@@ -309,7 +311,7 @@ export const ReportModal: React.FC<ReportModalProps> = ({
             className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-semibold text-xs sm:text-sm shadow-md shadow-rose-950/20 transition-all cursor-pointer select-none active:scale-[0.98]"
           >
             <Mail className="w-4 h-4 stroke-[2.2]" />
-            <span className={isAr ? "font-arabic" : ""}>{t.reportModal.openMailBtn}</span>
+            <span className={langFont}>{t.reportModal.openMailBtn}</span>
           </a>
 
           {/* Action 2: Copy Support Email (Guaranteed solution if user uses Gmail/Webmail/iOS without Mail App) */}
@@ -322,12 +324,12 @@ export const ReportModal: React.FC<ReportModalProps> = ({
               {copiedEmail ? (
                 <>
                   <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-                  <span className="text-emerald-600 dark:text-emerald-400 font-semibold">{t.reportModal.emailCopied}</span>
+                  <span className={`text-emerald-600 dark:text-emerald-400 font-semibold ${langFont}`}>{t.reportModal.emailCopied}</span>
                 </>
               ) : (
                 <>
                   <Copy className="w-3.5 h-3.5 text-zinc-500" />
-                  <span className={isAr ? "font-arabic" : ""}>{t.reportModal.copyEmailBtn}</span>
+                  <span className={langFont}>{t.reportModal.copyEmailBtn}</span>
                 </>
               )}
             </button>
@@ -340,12 +342,12 @@ export const ReportModal: React.FC<ReportModalProps> = ({
               {copiedReport ? (
                 <>
                   <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-                  <span className="text-emerald-600 dark:text-emerald-400 font-semibold">{isAr ? "تم نسخ التقرير!" : "Report Copied!"}</span>
+                  <span className={`text-emerald-600 dark:text-emerald-400 font-semibold ${langFont}`}>{t.reportModal.reportCopied}</span>
                 </>
               ) : (
                 <>
                   <Copy className="w-3.5 h-3.5 text-zinc-500" />
-                  <span className={isAr ? "font-arabic" : ""}>{isAr ? "نسخ نص التقرير" : "Copy Report Text"}</span>
+                  <span className={langFont}>{t.reportModal.copyReportBtn}</span>
                 </>
               )}
             </button>

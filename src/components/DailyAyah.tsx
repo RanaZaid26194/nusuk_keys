@@ -5,6 +5,7 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { HeartHandshake } from "lucide-react";
 import { Language } from "@/lib/types";
 import { translations } from "@/lib/translations";
+import { getLangFontClass } from "@/lib/i18n";
 import { playHapticSound } from "@/lib/audio";
 import { DailyAyahData, getDayKey, resolveDailyAyah, getFallbackAyah } from "@/lib/dailyAyah";
 import { useCanHover } from "@/lib/useCanHover";
@@ -61,6 +62,7 @@ export const DailyAyah: React.FC<DailyAyahProps> = ({ lang, onOpenInfo, mockFrid
   const canHover = useCanHover();
   const t = translations[lang];
   const isAr = lang === "ar";
+  const langFont = getLangFontClass(lang);
 
   useEffect(() =>
   {
@@ -213,13 +215,23 @@ export const DailyAyah: React.FC<DailyAyahProps> = ({ lang, onOpenInfo, mockFrid
   };
 
   // friday badge label or daily ayah label
-  const labelText = isFriday
-    ? isAr
-      ? "جمعة مباركة"
-      : "Jumu'ah Mubarak"
-    : isAr
-      ? "آية اليوم"
-      : "Ayah of the Day";
+  const labelText = isFriday ? t.dailyAyah.fridayLabel : t.dailyAyah.dailyLabel;
+
+  const localizedTranslation = ayah
+    ? lang === "id"
+      ? (ayah.indonesian || ayah.english)
+      : lang === "bn"
+        ? (ayah.bengali || ayah.english)
+        : ayah.english
+    : "";
+
+  const translatorLabel = ayah
+    ? lang === "id" && ayah.indonesian
+      ? t.dailyAyah.editionLabel
+      : lang === "bn" && ayah.bengali
+        ? t.dailyAyah.editionLabel
+        : "Sahih International"
+    : t.dailyAyah.editionLabel;
 
   // ayah entrance variants so delay stays isolated to initial load
   const ayahVariants = {
@@ -237,7 +249,9 @@ export const DailyAyah: React.FC<DailyAyahProps> = ({ lang, onOpenInfo, mockFrid
       tabIndex={0}
       aria-label={
         ayah
-          ? (isAr ? `آية اليوم: ${ayah.arabic} - ${ayah.surahNameAr}` : `Daily Ayah: ${ayah.english} - Surah ${ayah.surahNameEn}`)
+          ? (isAr
+            ? `${t.dailyAyah.dailyLabel}: ${ayah.arabic} - ${ayah.surahNameAr}`
+            : `${t.dailyAyah.dailyLabel}: ${localizedTranslation} - ${t.dailyAyah.surahWord} ${ayah.surahNameEn}`)
           : t.hook.infoButtonAria
       }
       variants={ayahVariants}
@@ -300,7 +314,9 @@ export const DailyAyah: React.FC<DailyAyahProps> = ({ lang, onOpenInfo, mockFrid
                   className={
                     isAr
                       ? "font-arabic text-xs text-gold-700 dark:text-gold-accent/90 font-medium tracking-normal select-none"
-                      : "text-[10px] uppercase tracking-widest text-gold-700 dark:text-gold-accent/90 font-semibold font-mono select-none"
+                      : lang === "bn"
+                        ? "font-bengali text-[11px] text-gold-700 dark:text-gold-accent/90 font-semibold select-none"
+                        : "text-[10px] uppercase tracking-widest text-gold-700 dark:text-gold-accent/90 font-semibold font-mono select-none"
                   }
                 >
                   {labelText}
@@ -362,20 +378,20 @@ export const DailyAyah: React.FC<DailyAyahProps> = ({ lang, onOpenInfo, mockFrid
                 })}
               </motion.div>
 
-              {/* English translation and reference in high-contrast zinc */}
+              {/* Localized translation (English, Bahasa Indonesia, or Bengali) and reference */}
               {!isAr && (
                 <div className="mt-1.5">
                   <div
                     style={{ textAlign: "center" }}
-                    className="text-xs sm:text-sm text-zinc-700 dark:text-zinc-300 font-medium text-center !text-center transition-colors mx-auto leading-relaxed"
+                    className={`text-xs sm:text-sm text-zinc-700 dark:text-zinc-300 font-medium text-center !text-center transition-colors mx-auto leading-relaxed ${langFont}`}
                   >
-                    “{cleanEnglishAyah(ayah.english)}” — [Surah {ayah.surahNameEn} ({ayah.surah}:{ayah.numberInSurah})]
+                    “{cleanEnglishAyah(localizedTranslation)}” — [{t.dailyAyah.surahWord} {ayah.surahNameEn} ({ayah.surah}:{ayah.numberInSurah})]
                   </div>
                   <div
                     style={{ textAlign: "center" }}
-                    className="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5 text-center !text-center mx-auto"
+                    className={`text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5 text-center !text-center mx-auto ${langFont}`}
                   >
-                    Sahih International
+                    {translatorLabel}
                   </div>
                 </div>
               )}

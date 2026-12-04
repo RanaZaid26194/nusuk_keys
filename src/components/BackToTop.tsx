@@ -5,6 +5,8 @@ import { motion, AnimatePresence } from "framer-motion";
 import { ArrowUp } from "lucide-react";
 import { playHapticSound } from "@/lib/audio";
 import { Language } from "@/lib/types";
+import { translations } from "@/lib/translations";
+import { isRtlLanguage } from "@/lib/i18n";
 import { Tooltip } from "./Tooltip";
 
 interface BackToTopProps
@@ -38,7 +40,8 @@ export const BackToTop: React.FC<BackToTopProps> = ({ lang = "en", hide = false 
     });
   };
 
-  const label = lang === "ar" ? "العودة إلى الأعلى" : "Back to top";
+  const label = translations[lang].backToTop;
+  const isRtl = isRtlLanguage(lang);
 
   return (
     <AnimatePresence>
@@ -53,7 +56,7 @@ export const BackToTop: React.FC<BackToTopProps> = ({ lang = "en", hide = false 
           <Tooltip
             content={label}
             position="top"
-            align={lang === "ar" ? "start" : "end"}
+            align={isRtl ? "start" : "end"}
             dotColor="emerald"
           >
             <motion.button

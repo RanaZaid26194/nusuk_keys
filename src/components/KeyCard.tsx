@@ -5,6 +5,7 @@ import { motion, AnimatePresence, useMotionValue, useSpring } from "framer-motio
 import { Copy, Check, ExternalLink, ThumbsUp, ThumbsDown, Clock, AlertCircle, RotateCcw } from "lucide-react";
 import { ChallengeKey, Language } from "@/lib/types";
 import { translations } from "@/lib/translations";
+import { isRtlLanguage, getLangFontClass } from "@/lib/i18n";
 import { getKeyStatus } from "@/lib/keyStatus";
 import { calculateSuccessRate, formatTimeAgo, getNusukDeepLink } from "@/lib/utils";
 import { playHapticSound } from "@/lib/audio";
@@ -51,7 +52,8 @@ const KeyCardComponent: React.FC<KeyCardProps> = ({
   const rotateY = useSpring(rawRotateY, springConfig);
 
   const t = translations[lang];
-  const isAr = lang === "ar";
+  const isRtl = isRtlLanguage(lang);
+  const langFont = getLangFontClass(lang);
 
   const successRate = calculateSuccessRate(item.upvotes, item.downvotes);
   const status = getKeyStatus(item);
@@ -258,7 +260,7 @@ const KeyCardComponent: React.FC<KeyCardProps> = ({
           {isUsed && (
             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 border border-zinc-200 dark:border-zinc-700/80 shadow-xs">
               <Check className="w-3 h-3 text-emerald-600 dark:text-emerald-400 stroke-[2.5] flex-shrink-0" />
-              <span className={isAr ? "font-arabic leading-none" : ""}>{t.keyCard.used}</span>
+              <span className={`${langFont} leading-[1.3]`}>{t.keyCard.used}</span>
             </span>
           )}
         </div>
@@ -267,7 +269,7 @@ const KeyCardComponent: React.FC<KeyCardProps> = ({
         <div className="relative group/time flex items-center flex-shrink-0">
           <span
             suppressHydrationWarning
-            className={`text-[11px] text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-200 flex items-center gap-1 cursor-help transition-colors select-none ${isAr ? "font-arabic leading-none" : ""}`}
+            className={`text-[11px] text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-200 flex items-center gap-1 cursor-help transition-colors select-none ${langFont} leading-none`}
           >
             <Clock className="w-3 h-3 opacity-60 flex-shrink-0" />
             <span>{timeAgo}</span>
@@ -277,13 +279,13 @@ const KeyCardComponent: React.FC<KeyCardProps> = ({
           <div
             role="tooltip"
             className={`absolute top-full mt-1.5 z-30 pointer-events-none opacity-0 invisible -translate-y-1 group-hover/time:opacity-100 group-hover/time:visible group-hover/time:translate-y-0 transition-all duration-150 ease-out ${
-              isAr ? "left-0" : "right-0"
+              isRtl ? "left-0" : "right-0"
             }`}
           >
             {/* Caret pointing up to the clock badge */}
             <div
               className={`absolute bottom-full -mb-px w-2.5 h-1.5 overflow-hidden ${
-                isAr ? "left-5" : "right-5"
+                isRtl ? "left-5" : "right-5"
               }`}
             >
               <div className="w-2 h-2 bg-zinc-900 dark:bg-zinc-900 border-l border-t border-zinc-700/80 dark:border-zinc-700/80 rotate-45 translate-y-1 mx-auto" />
@@ -294,8 +296,8 @@ const KeyCardComponent: React.FC<KeyCardProps> = ({
               <div className="flex flex-col gap-0.5">
                 <div className="flex items-center gap-1 leading-none">
                   <Clock className="w-2.5 h-2.5 text-emerald-400 flex-shrink-0" />
-                  <span className="text-[10px] text-zinc-400 font-medium">
-                    {isAr ? "الوقت الدقيق للإضافة" : "Exact Timestamp"}
+                  <span className={`text-[10px] text-zinc-400 font-medium ${langFont}`}>
+                    {t.keyCard.exactTimestamp}
                   </span>
                 </div>
                 <span className="font-mono font-semibold text-zinc-100 tracking-tight leading-none pt-0.5" dir="ltr">
@@ -321,7 +323,7 @@ const KeyCardComponent: React.FC<KeyCardProps> = ({
             ? "bg-amber-500/10 dark:bg-amber-500/15 border-amber-500/60 ring-1 ring-amber-500/30"
             : "bg-zinc-50 dark:bg-zinc-950 border-zinc-300/80 dark:border-zinc-800/80 hover:border-emerald-500/40 dark:hover:border-emerald-500/40 hover:bg-emerald-500/[0.02]"
         }`}
-        aria-label={copyFailed ? (t.keyCard.copyFailed || (isAr ? "اضغط مطولاً للنسخ" : "Press & hold to copy")) : t.keyCard.copyKey}
+        aria-label={copyFailed ? t.keyCard.copyFailed : t.keyCard.copyKey}
       >
         {/* Shimmer sweep flourish across key box on copy */}
         {copied && (
@@ -369,7 +371,7 @@ const KeyCardComponent: React.FC<KeyCardProps> = ({
                 className="flex items-center gap-1 text-white"
               >
                 <Check className="w-3 h-3 stroke-[2.5]" />
-                <span className={isAr ? "font-arabic" : ""}>{t.keyCard.copied}</span>
+                <span className={langFont}>{t.keyCard.copied}</span>
               </motion.span>
             ) : copyFailed ? (
               <motion.span
@@ -381,7 +383,7 @@ const KeyCardComponent: React.FC<KeyCardProps> = ({
                 className="flex items-center gap-1 text-amber-700 dark:text-amber-300"
               >
                 <AlertCircle className="w-3 h-3 text-amber-600 dark:text-amber-400" />
-                <span className={isAr ? "font-arabic" : ""}>{t.keyCard.copyFailed || (isAr ? "اضغط مطولاً للنسخ" : "Press & hold to copy")}</span>
+                <span className={langFont}>{t.keyCard.copyFailed}</span>
               </motion.span>
             ) : (
               <motion.span
@@ -393,7 +395,7 @@ const KeyCardComponent: React.FC<KeyCardProps> = ({
                 className="flex items-center gap-1"
               >
                 <Copy className="w-3 h-3" />
-                <span className={isAr ? "font-arabic" : ""}>{t.keyCard.copyKey}</span>
+                <span className={langFont}>{t.keyCard.copyKey}</span>
               </motion.span>
             )}
           </AnimatePresence>
@@ -403,11 +405,11 @@ const KeyCardComponent: React.FC<KeyCardProps> = ({
       {/* Trust & Usage Progress Bar with smooth color transitions */}
       <div className="relative z-10 space-y-1.5 mb-4">
         <div className="flex justify-between items-center text-xs text-zinc-600 dark:text-zinc-400">
-          <span className={`inline-flex items-center gap-1 ${isAr ? "font-arabic leading-none" : ""}`}>
+          <span className={`inline-flex items-center gap-1 ${langFont} leading-none`}>
             <span className="font-mono text-zinc-800 dark:text-zinc-300 font-semibold leading-none" dir="ltr">{item.copies_count}</span>
             <span>{t.keyCard.copiedTimes}</span>
           </span>
-          <span className="font-mono text-zinc-600 dark:text-zinc-300 text-[11px] font-medium leading-none" dir="ltr">
+          <span className={`text-zinc-600 dark:text-zinc-300 text-[11px] font-medium leading-none ${langFont}`} dir="ltr">
             {successRate}% {t.keyCard.successRate}
           </span>
         </div>
@@ -428,7 +430,7 @@ const KeyCardComponent: React.FC<KeyCardProps> = ({
         {/* Voting Buttons with Flip Counter Roll & Personality Thumbs */}
         <div className="flex items-center gap-1.5 flex-shrink-0">
           <Tooltip
-            content={isDownvoted ? t.keyCard.alreadyVoted : (isAr ? "يعمل بنجاح" : "Works for me")}
+            content={isDownvoted ? t.keyCard.alreadyVoted : t.keyCard.worksForMe}
             position="top"
             dotColor={isDownvoted ? "none" : "emerald"}
           >
@@ -438,7 +440,7 @@ const KeyCardComponent: React.FC<KeyCardProps> = ({
               whileHover={hasVoted ? undefined : { scale: 1.08 }}
               whileTap={hasVoted ? undefined : { scale: 0.90 }}
               disabled={hasVoted}
-              aria-label={isDownvoted ? t.keyCard.alreadyVoted : (isAr ? `تصويت إيجابي للمفتاح ${item.code}` : `Upvote key ${item.code}`)}
+              aria-label={isDownvoted ? t.keyCard.alreadyVoted : t.keyCard.upvoteAria.replace("{code}", item.code)}
               className={`flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium transition-colors ${
                 isUpvoted
                   ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/40 shadow-xs cursor-default"
@@ -472,7 +474,7 @@ const KeyCardComponent: React.FC<KeyCardProps> = ({
           </Tooltip>
 
           <Tooltip
-            content={isUpvoted ? t.keyCard.alreadyVoted : (isAr ? "منتهي أو معطل" : "Expired or invalid")}
+            content={isUpvoted ? t.keyCard.alreadyVoted : t.keyCard.expiredOrInvalid}
             position="top"
             dotColor={isUpvoted ? "none" : "rose"}
           >
@@ -482,7 +484,7 @@ const KeyCardComponent: React.FC<KeyCardProps> = ({
               whileHover={hasVoted ? undefined : { scale: 1.08 }}
               whileTap={hasVoted ? undefined : { scale: 0.90 }}
               disabled={hasVoted}
-              aria-label={isUpvoted ? t.keyCard.alreadyVoted : (isAr ? `تصويت سلبي للمفتاح ${item.code}` : `Downvote key ${item.code}`)}
+              aria-label={isUpvoted ? t.keyCard.alreadyVoted : t.keyCard.downvoteAria.replace("{code}", item.code)}
               className={`flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium transition-colors ${
                 isDownvoted
                   ? "bg-rose-500/15 text-rose-700 dark:text-rose-300 border border-rose-500/40 shadow-xs cursor-default"
@@ -537,7 +539,7 @@ const KeyCardComponent: React.FC<KeyCardProps> = ({
                 className="group/unused flex items-center gap-1.5 text-xs text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-200 transition-colors"
               >
                 <RotateCcw className="w-4 h-4 sm:w-5 sm:h-5 flex-shrink-0 stroke-[2.2] text-zinc-500 group-hover/unused:text-zinc-900 dark:text-zinc-400 dark:group-hover/unused:text-zinc-100 group-hover/unused:-rotate-45 transition-all duration-200" />
-                <span className={`text-[11px] sm:text-xs leading-tight whitespace-nowrap font-medium ${isAr ? "font-arabic" : ""}`}>{t.keyCard.markUnused}</span>
+                <span className={`text-[11px] sm:text-xs leading-tight whitespace-nowrap font-medium ${langFont}`}>{t.keyCard.markUnused}</span>
               </motion.button>
             </Tooltip>
           )}
@@ -561,11 +563,11 @@ const KeyCardComponent: React.FC<KeyCardProps> = ({
                 }, 2000);
                 onOpenNusuk?.(item.code, item.id);
               }}
-              whileHover={{ x: isAr ? -3 : 3 }}
+              whileHover={{ x: isRtl ? -3 : 3 }}
               className="group/link flex items-center gap-1.5 text-xs text-zinc-600 hover:text-emerald-600 dark:text-zinc-400 dark:hover:text-emerald-400 transition-colors"
               aria-label={t.keyCard.openNusuk}
             >
-              <span className={`text-[11px] sm:text-xs leading-tight whitespace-nowrap font-medium ${isAr ? "font-arabic" : ""}`}>{t.keyCard.openNusuk}</span>
+              <span className={`text-[11px] sm:text-xs leading-tight whitespace-nowrap font-medium ${langFont}`}>{t.keyCard.openNusuk}</span>
               {openingNusuk ? (
                 <span className="w-4 h-4 sm:w-5 sm:h-5 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin inline-block flex-shrink-0" />
               ) : (
