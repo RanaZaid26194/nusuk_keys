@@ -267,6 +267,8 @@ const KeyGridComponent: React.FC<KeyGridProps> = ({
                     ? t.search.oneMatch
                     : effectiveTotal === 2 && t.search.twoMatches
                     ? t.search.twoMatches
+                    : effectiveTotal >= 3 && effectiveTotal <= 10
+                    ? t.search.fewMatches.replace("{n}", effectiveTotal.toLocaleString())
                     : t.search.manyMatches.replace("{n}", effectiveTotal.toLocaleString())}
                 </motion.p>
               )}

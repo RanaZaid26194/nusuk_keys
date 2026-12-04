@@ -5,6 +5,7 @@ import { motion, AnimatePresence, useMotionValue, useTransform, PanInfo } from "
 import { Key, ThumbsUp, ThumbsDown, RotateCcw, Check, X } from "lucide-react";
 import { Language } from "@/lib/types";
 import { translations } from "@/lib/translations";
+import { getLangFontClass } from "@/lib/i18n";
 import { playHapticSound } from "@/lib/audio";
 
 interface FeedbackDockProps {
@@ -26,6 +27,7 @@ export const FeedbackDock: React.FC<FeedbackDockProps> = ({
   const [swipeDismiss, setSwipeDismiss] = useState<"left" | "right" | null>(null);
   const autoDismissTimerRef = useRef<NodeJS.Timeout | null>(null);
   const t = translations[lang].feedbackDock;
+  const langFont = getLangFontClass(lang);
 
   // Motion values for smooth interactive horizontal drag & fade
   const x = useMotionValue(0);
@@ -173,7 +175,7 @@ export const FeedbackDock: React.FC<FeedbackDockProps> = ({
             exit={{ opacity: 0, y: 30, scale: 0.94, transition: { duration: 0.18, ease: "easeOut" } }}
             className="pointer-events-auto select-none touch-pan-y max-w-[calc(100vw-0.75rem)] sm:max-w-2xl w-auto rounded-full backdrop-blur-xl bg-slate-900/95 dark:bg-slate-900/95 text-slate-100 border border-emerald-500/35 ring-1 ring-white/10 shadow-[0_12px_36px_rgba(0,0,0,0.55)] cursor-grab active:cursor-grabbing"
           >
-            <div className="relative flex items-center gap-1 sm:gap-2 px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-full">
+            <div className={`relative flex items-center gap-1 sm:gap-2 px-2 sm:px-3.5 py-1.5 sm:py-2 rounded-full ${langFont}`}>
               {statusMessage ? (
                 <div className="flex items-center gap-2 text-xs font-semibold text-emerald-400 px-2 py-0.5">
                   <div className="w-5 h-5 rounded-full bg-emerald-500/20 flex items-center justify-center shrink-0">
@@ -186,7 +188,7 @@ export const FeedbackDock: React.FC<FeedbackDockProps> = ({
                   {/* Code Pill */}
                   <div className="flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full bg-emerald-500/15 border border-emerald-500/25 text-emerald-300 font-mono text-[10.5px] sm:text-xs font-bold tracking-wide shrink-0">
                     <Key className="w-3 h-3 text-emerald-400 shrink-0" />
-                    <span className="truncate max-w-[84px] sm:max-w-[140px]">
+                    <span className="truncate max-w-[76px] sm:max-w-[140px]" dir="ltr">
                       {keyItem.code}
                     </span>
                   </div>
@@ -208,7 +210,8 @@ export const FeedbackDock: React.FC<FeedbackDockProps> = ({
                       className="inline-flex items-center gap-1 px-2 sm:px-2.5 py-1 rounded-full text-[10.5px] sm:text-xs font-semibold bg-emerald-500/20 hover:bg-emerald-500/30 active:scale-95 text-emerald-300 border border-emerald-500/40 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 cursor-pointer"
                     >
                       <ThumbsUp className="w-3 h-3 fill-emerald-400/20 shrink-0" />
-                      <span>{t.worked}</span>
+                      <span className="sm:hidden">{t.workedShort}</span>
+                      <span className="hidden sm:inline">{t.worked}</span>
                     </motion.button>
 
                     {/* Didn't Work Button */}

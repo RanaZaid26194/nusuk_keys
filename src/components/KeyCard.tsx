@@ -409,8 +409,9 @@ const KeyCardComponent: React.FC<KeyCardProps> = ({
             <span className="font-mono text-zinc-800 dark:text-zinc-300 font-semibold leading-none" dir="ltr">{item.copies_count}</span>
             <span>{t.keyCard.copiedTimes}</span>
           </span>
-          <span className={`text-zinc-600 dark:text-zinc-300 text-[11px] font-medium leading-none ${langFont}`} dir="ltr">
-            {successRate}% {t.keyCard.successRate}
+          <span className={`inline-flex items-center gap-1 text-zinc-600 dark:text-zinc-300 text-[11px] font-medium leading-none ${langFont}`}>
+            <span className="font-mono" dir="ltr">{successRate}%</span>
+            <span>{t.keyCard.successRate}</span>
           </span>
         </div>
         <div className="w-full h-1 bg-zinc-100 dark:bg-zinc-800 rounded-full overflow-hidden">

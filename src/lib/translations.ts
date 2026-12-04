@@ -43,6 +43,7 @@ const en = {
     noMatch: "No keys match",
     oneMatch: "1 key matches",
     twoMatches: "2 keys match",
+    fewMatches: "{n} keys match",
     manyMatches: "{n} keys match",
   },
   pagination: {
@@ -94,6 +95,7 @@ const en = {
   feedbackDock: {
     didItWork: "Did it work?",
     worked: "Worked",
+    workedShort: "Worked",
     failed: "Didn't work",
     failedShort: "Failed",
     didntUse: "Didn't use",
@@ -307,6 +309,7 @@ const ar: TranslationShape = {
     noMatch: "لا توجد مفاتيح مطابقة",
     oneMatch: "تم العثور على مفتاح واحد",
     twoMatches: "تم العثور على مفتاحين",
+    fewMatches: "تم العثور على {n} مفاتيح",
     manyMatches: "تم العثور على {n} مفتاحاً",
   },
   pagination: {
@@ -358,6 +361,7 @@ const ar: TranslationShape = {
   feedbackDock: {
     didItWork: "هل اشتغل الرمز؟",
     worked: "اشتغل",
+    workedShort: "اشتغل",
     failed: "لم يعمل",
     failedShort: "لم يعمل",
     didntUse: "لم أستخدمه",
@@ -569,6 +573,7 @@ const id: TranslationShape = {
     noMatch: "Tidak ada kunci yang cocok",
     oneMatch: "1 kunci cocok",
     twoMatches: "2 kunci cocok",
+    fewMatches: "{n} kunci cocok",
     manyMatches: "{n} kunci cocok",
   },
   pagination: {
@@ -620,6 +625,7 @@ const id: TranslationShape = {
   feedbackDock: {
     didItWork: "Apakah kodenya berhasil?",
     worked: "Berhasil",
+    workedShort: "Berhasil",
     failed: "Tidak bekerja",
     failedShort: "Gagal",
     didntUse: "Tidak dipakai",
@@ -831,6 +837,7 @@ const bn: TranslationShape = {
     noMatch: "কোনো কী মেলেনি",
     oneMatch: "১টি কী মিলেছে",
     twoMatches: "২টি কী মিলেছে",
+    fewMatches: "{n}টি কী মিলেছে",
     manyMatches: "{n}টি কী মিলেছে",
   },
   pagination: {
@@ -882,6 +889,7 @@ const bn: TranslationShape = {
   feedbackDock: {
     didItWork: "কী-টি কি কাজ করেছে?",
     worked: "কাজ করেছে",
+    workedShort: "সফল",
     failed: "কাজ করেনি",
     failedShort: "ব্যর্থ",
     didntUse: "ব্যবহার করিনি",

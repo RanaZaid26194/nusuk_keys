@@ -88,6 +88,7 @@ export const metadata: Metadata = {
       "ar": "/?lang=ar",
       "id": "/?lang=id",
       "bn": "/?lang=bn",
+      "x-default": "/",
     },
   },
   openGraph: {

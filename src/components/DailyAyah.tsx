@@ -6,6 +6,7 @@ import { HeartHandshake } from "lucide-react";
 import { Language } from "@/lib/types";
 import { translations } from "@/lib/translations";
 import { getLangFontClass } from "@/lib/i18n";
+import { getLocalizedSurahName, formatLocalizedDigits } from "@/lib/surahNames";
 import { playHapticSound } from "@/lib/audio";
 import { DailyAyahData, getDayKey, resolveDailyAyah, getFallbackAyah } from "@/lib/dailyAyah";
 import { useCanHover } from "@/lib/useCanHover";
@@ -233,6 +234,14 @@ export const DailyAyah: React.FC<DailyAyahProps> = ({ lang, onOpenInfo, mockFrid
         : "Sahih International"
     : t.dailyAyah.editionLabel;
 
+  const surahNameLocalized = ayah
+    ? getLocalizedSurahName(ayah.surah, lang, ayah.surahNameEn, ayah.surahNameAr)
+    : "";
+
+  const ayahCoordLocalized = ayah
+    ? formatLocalizedDigits(`${ayah.surah}:${ayah.numberInSurah}`, lang)
+    : "";
+
   // ayah entrance variants so delay stays isolated to initial load
   const ayahVariants = {
     hidden: { opacity: 0, y: 12 },
@@ -251,7 +260,7 @@ export const DailyAyah: React.FC<DailyAyahProps> = ({ lang, onOpenInfo, mockFrid
         ayah
           ? (isAr
             ? `${t.dailyAyah.dailyLabel}: ${ayah.arabic} - ${ayah.surahNameAr}`
-            : `${t.dailyAyah.dailyLabel}: ${localizedTranslation} - ${t.dailyAyah.surahWord} ${ayah.surahNameEn}`)
+            : `${t.dailyAyah.dailyLabel}: ${localizedTranslation} - ${t.dailyAyah.surahWord} ${surahNameLocalized}`)
           : t.hook.infoButtonAria
       }
       variants={ayahVariants}
@@ -301,7 +310,7 @@ export const DailyAyah: React.FC<DailyAyahProps> = ({ lang, onOpenInfo, mockFrid
         <AnimatePresence mode="wait">
           {ayah && (
             <motion.div
-              key={`${ayah.surah}:${ayah.numberInSurah}-${lang}-${isFriday ? 'fri' : 'reg'}`}
+              key={`${ayah.surah}:${ayah.numberInSurah}-${isFriday ? 'fri' : 'reg'}`}
               initial={{ opacity: 0, y: shouldReduceMotion ? 0 : 3 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: shouldReduceMotion ? 0 : -3 }}
@@ -385,7 +394,7 @@ export const DailyAyah: React.FC<DailyAyahProps> = ({ lang, onOpenInfo, mockFrid
                     style={{ textAlign: "center" }}
                     className={`text-xs sm:text-sm text-zinc-700 dark:text-zinc-300 font-medium text-center !text-center transition-colors mx-auto leading-relaxed ${langFont}`}
                   >
-                    “{cleanEnglishAyah(localizedTranslation)}” — [{t.dailyAyah.surahWord} {ayah.surahNameEn} ({ayah.surah}:{ayah.numberInSurah})]
+                    “{cleanEnglishAyah(localizedTranslation)}” — [{t.dailyAyah.surahWord} {surahNameLocalized} ({ayahCoordLocalized})]
                   </div>
                   <div
                     style={{ textAlign: "center" }}
@@ -403,7 +412,7 @@ export const DailyAyah: React.FC<DailyAyahProps> = ({ lang, onOpenInfo, mockFrid
                   style={{ textAlign: "center" }}
                   className="text-xs sm:text-sm text-zinc-700 dark:text-zinc-300 font-arabic font-medium mt-1.5 text-center !text-center transition-colors mx-auto"
                 >
-                  [{ayah.surahNameAr} ({ayah.numberInSurah})]
+                  [{ayah.surahNameAr} ({toArabicIndic(ayah.numberInSurah) || ayah.numberInSurah})]
                 </div>
               )}
             </motion.div>
