@@ -215,7 +215,7 @@ export const ReportModal: React.FC<ReportModalProps> = ({
         </button>
 
         {/* Header */}
-        <div className="flex items-center gap-3 mb-4 sm:mb-5">
+        <div className="flex items-center gap-3 mb-4 sm:mb-5 pe-10">
           <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-rose-500/10 dark:bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/20 flex items-center justify-center flex-shrink-0 shadow-xs">
             <Flag className="w-5 h-5 stroke-[2.2]" />
           </div>
@@ -260,7 +260,7 @@ export const ReportModal: React.FC<ReportModalProps> = ({
           <label className={`block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-2 ${langFont}`}>
             {t.reportModal.reasonLabel}
           </label>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-1 min-[400px]:grid-cols-2 gap-2">
             {(["expired", "capacity", "invalid", "other"] as const).map((r) => {
               const isSelected = reason === r;
               return (

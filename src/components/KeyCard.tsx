@@ -253,8 +253,8 @@ const KeyCardComponent: React.FC<KeyCardProps> = ({
       />
 
       {/* Header: Badge & Time (Higher z-index so hover tooltip floats cleanly over key box) */}
-      <div className="relative z-20 flex items-center justify-between gap-2 mb-3.5">
-        <div className="flex items-center gap-1.5 flex-wrap">
+      <div className="relative z-20 flex flex-wrap items-center justify-between gap-2 mb-3.5">
+        <div className="flex items-center gap-1.5 flex-wrap min-w-0">
           <StatusBadge status={status} lang={lang} />
 
           {isUsed && (

@@ -188,7 +188,7 @@ export const InfoModal: React.FC<InfoModalProps> = ({
         </button>
 
             {/* Header */}
-            <div className="flex items-center gap-3 mb-4 sm:mb-5">
+            <div className="flex items-center gap-3 mb-4 sm:mb-5 pe-10">
               <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-amber-600 dark:text-amber-400 flex items-center justify-center shadow-xs">
                 <HeartHandshake className="w-4 h-4 sm:w-5 sm:h-5" />
               </div>

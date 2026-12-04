@@ -89,26 +89,26 @@ const HeaderComponent: React.FC<HeaderProps> = ({
 
   return (
     <header className={`sticky top-0 z-40 w-full transition-all duration-300 pt-[env(safe-area-inset-top,0px)] ${scrolled ? 'bg-white/95 dark:bg-zinc-950/95 backdrop-blur-xl border-b border-zinc-200/90 dark:border-zinc-800/90 shadow-md shadow-zinc-950/5 dark:shadow-black/50' : 'bg-white/80 dark:bg-zinc-950/80 backdrop-blur-md border-b border-zinc-200/40 dark:border-zinc-800/40'}`}>
-      <div className={`max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between transition-all duration-300 ${scrolled ? 'h-[52px] sm:h-[56px]' : 'h-16 sm:h-[72px]'}`}>
+      <div className={`max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 flex items-center justify-between gap-2 transition-all duration-300 ${scrolled ? 'h-[52px] sm:h-[56px]' : 'h-16 sm:h-[72px]'}`}>
         {/* Brand / Logo */}
         <motion.div
           initial={{ opacity: 0, x: -10 }}
           animate={{ opacity: 1, x: 0 }}
-          className="flex items-center gap-2 sm:gap-3 select-none flex-shrink-0"
+          className="flex items-center gap-2 sm:gap-3 select-none min-w-0"
         >
           <motion.div
             whileHover={{ rotate: 14, scale: 1.08 }}
             transition={{ duration: 0.16, ease: "easeOut" }}
-            className={`flex items-center justify-center rounded-xl bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-emerald-600 dark:text-emerald-400 shadow-sm transition-all duration-300 cursor-pointer ${
+            className={`flex items-center justify-center rounded-xl bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-emerald-600 dark:text-emerald-400 shadow-sm transition-all duration-300 cursor-pointer flex-shrink-0 ${
               scrolled ? "w-7 h-7 sm:w-8 sm:h-8" : "w-8 h-8 sm:w-10 sm:h-10"
             }`}
           >
             <KeyRound className={`transition-all duration-300 ${scrolled ? "w-3.5 h-3.5 sm:w-4 sm:h-4" : "w-4 h-4 sm:w-5 sm:h-5"}`} />
           </motion.div>
 
-          <div>
+          <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <span className={`font-bold tracking-tight text-zinc-900 dark:text-white whitespace-nowrap truncate max-w-[140px] sm:max-w-none transition-all duration-300 ${scrolled ? "text-xs sm:text-base" : "text-sm sm:text-lg"} ${lang === 'ar' ? (scrolled ? 'font-arabic text-sm sm:text-lg' : 'font-arabic text-base sm:text-xl') : langFont}`}>
+              <span className={`font-bold tracking-tight text-zinc-900 dark:text-white whitespace-nowrap truncate transition-colors duration-200 ${scrolled ? "text-sm sm:text-base" : "text-sm sm:text-lg"} ${lang === 'ar' ? (scrolled ? 'font-arabic text-base sm:text-lg' : 'font-arabic text-base sm:text-xl') : langFont}`}>
                 {t.siteTitle}
               </span>
             </div>
@@ -122,7 +122,7 @@ const HeaderComponent: React.FC<HeaderProps> = ({
         <motion.div
           initial={{ opacity: 0, x: 10 }}
           animate={{ opacity: 1, x: 0 }}
-          className="flex items-center gap-1.5 sm:gap-2.5 flex-shrink-0"
+          className="flex items-center gap-1 min-[360px]:gap-1.5 sm:gap-2.5 flex-shrink-0"
         >
           {/* Theme Switcher (Light / Dark) */}
           <ThemeToggle lang={lang} />
@@ -140,7 +140,7 @@ const HeaderComponent: React.FC<HeaderProps> = ({
               aria-haspopup="listbox"
               aria-expanded={langMenuOpen}
               aria-label={t.nav.switchLanguage}
-              className={`flex items-center gap-1.5 h-8 sm:h-9 px-2 sm:px-2.5 rounded-xl bg-zinc-100 dark:bg-zinc-900 hover:bg-zinc-200/70 dark:hover:bg-zinc-800/80 border border-zinc-200 dark:border-zinc-800 text-zinc-800 dark:text-zinc-100 text-xs font-medium shadow-sm transition-colors cursor-pointer touch-manipulation ${langFont}`}
+              className={`flex items-center gap-1 min-[360px]:gap-1.5 h-8 sm:h-9 px-1.5 min-[360px]:px-2 sm:px-2.5 rounded-xl bg-zinc-100 dark:bg-zinc-900 hover:bg-zinc-200/70 dark:hover:bg-zinc-800/80 border border-zinc-200 dark:border-zinc-800 text-zinc-800 dark:text-zinc-100 text-xs font-medium shadow-sm transition-colors cursor-pointer touch-manipulation ${langFont}`}
             >
               <Globe className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 flex-shrink-0" />
               <span className="leading-none whitespace-nowrap">{currentLangOption.shortLabel}</span>

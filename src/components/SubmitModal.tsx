@@ -311,6 +311,7 @@ export const SubmitModal: React.FC<SubmitModalProps> = ({
         role="dialog"
         aria-modal="true"
         aria-labelledby="submit-modal-title"
+        style={{ maxHeight: "calc(100dvh - 2rem)" }}
         className={`relative w-full max-w-lg max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain my-auto rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 p-4 sm:p-7 shadow-2xl z-10 transition-all duration-150 transform ${
           isOpen ? "scale-100 translate-y-0 opacity-100" : "scale-95 translate-y-2 opacity-0"
         }`}
@@ -360,7 +361,7 @@ export const SubmitModal: React.FC<SubmitModalProps> = ({
               </div>
             ) : (
               <form onSubmit={handleSubmit}>
-                <div className="flex items-center gap-3 mb-4">
+                <div className="flex items-center gap-3 mb-4 pe-10">
                   <div className="w-9 h-9 rounded-xl bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shadow-xs">
                     <KeyRound className="w-4 h-4" />
                   </div>
@@ -375,15 +376,15 @@ export const SubmitModal: React.FC<SubmitModalProps> = ({
                 </div>
 
                 {/* Noble Spiritual Hook Reminder Card - Centered Symmetric Layout */}
-                <div className="p-4 sm:p-5 rounded-2xl bg-amber-500/5 dark:bg-zinc-950 border border-amber-500/25 mb-4 flex flex-col items-center justify-center text-center shadow-xs">
-                  <div className="w-7 h-7 rounded-full bg-amber-500/10 border border-amber-500/20 flex items-center justify-center mb-1.5">
+                <div className="p-3 sm:p-5 rounded-2xl bg-amber-500/5 dark:bg-zinc-950 border border-amber-500/25 mb-3 sm:mb-4 flex flex-col items-center justify-center text-center shadow-xs">
+                  <div className="w-7 h-7 rounded-full bg-amber-500/10 border border-amber-500/20 flex items-center justify-center mb-1">
                     <HeartHandshake className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
                   </div>
                   <div className="w-full text-center overflow-visible">
-                    <div dir="rtl" className="font-nastaliq font-bold text-amber-800 dark:text-amber-200 block text-base sm:text-lg leading-[2.8] py-1.5 px-1 text-center overflow-visible">
+                    <div dir="rtl" className="font-nastaliq font-bold text-amber-800 dark:text-amber-200 block text-base sm:text-lg leading-[2.3] sm:leading-[2.8] py-1 sm:py-1.5 px-1 text-center overflow-visible">
                       «{t.hook.hadithArabic}»
                     </div>
-                    <span className={`text-[11px] sm:text-xs text-zinc-600 dark:text-zinc-400 block text-center mt-1.5 leading-relaxed ${langFont}`}>
+                    <span className={`text-[11px] sm:text-xs text-zinc-600 dark:text-zinc-400 block text-center mt-1 leading-relaxed ${langFont}`}>
                       {t.hook.rewardMessage}
                     </span>
                   </div>
@@ -472,7 +473,7 @@ export const SubmitModal: React.FC<SubmitModalProps> = ({
                 )}
 
                 {/* Action Buttons */}
-                <div className="flex items-center justify-end gap-2.5 mt-5">
+                <div className="flex items-center justify-end gap-2.5 mt-3.5 sm:mt-5">
                   <button
                     type="button"
                     onClick={handleClose}

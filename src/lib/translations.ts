@@ -868,7 +868,7 @@ const bn: TranslationShape = {
     of: "এর মধ্যে",
     keys: "টি কী",
     used: "ব্যবহৃত",
-    markUnused: "অব্যবহৃত হিসেবে চিহ্নিত করুন",
+    markUnused: "অব্যবহৃত করুন",
     alreadyVoted: "আপনি ইতিমধ্যে ভোট দিয়েছেন",
     worksForMe: "আমার জন্য কাজ করেছে",
     expiredOrInvalid: "মেয়াদোত্তীর্ণ বা অকার্যকর",

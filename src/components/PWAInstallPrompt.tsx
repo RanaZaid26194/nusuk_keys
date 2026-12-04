@@ -132,7 +132,7 @@ export const PWAInstallPrompt: React.FC<PWAInstallPromptProps> = ({ lang }) =>
             </button>
           </div>
 
-          <div className="flex items-center justify-end gap-2 mt-3 pt-2 border-t border-zinc-100 dark:border-zinc-800/80">
+          <div className="flex flex-wrap items-center justify-end gap-2 mt-3 pt-2 border-t border-zinc-100 dark:border-zinc-800/80">
             <button
               type="button"
               onClick={handleDismiss}

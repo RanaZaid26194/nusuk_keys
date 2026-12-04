@@ -173,9 +173,9 @@ export const FeedbackDock: React.FC<FeedbackDockProps> = ({
                 : { x: 0, y: 0, opacity: 1, scale: 1, transition: { type: "spring", stiffness: 380, damping: 28, mass: 0.8 } }
             }
             exit={{ opacity: 0, y: 30, scale: 0.94, transition: { duration: 0.18, ease: "easeOut" } }}
-            className="pointer-events-auto select-none touch-pan-y max-w-[calc(100vw-0.75rem)] sm:max-w-2xl w-auto rounded-full backdrop-blur-xl bg-slate-900/95 dark:bg-slate-900/95 text-slate-100 border border-emerald-500/35 ring-1 ring-white/10 shadow-[0_12px_36px_rgba(0,0,0,0.55)] cursor-grab active:cursor-grabbing"
+            className="pointer-events-auto select-none touch-pan-y max-w-[calc(100vw-0.75rem)] sm:max-w-2xl w-auto rounded-2xl min-[360px]:rounded-full backdrop-blur-xl bg-slate-900/95 dark:bg-slate-900/95 text-slate-100 border border-emerald-500/35 ring-1 ring-white/10 shadow-[0_12px_36px_rgba(0,0,0,0.55)] cursor-grab active:cursor-grabbing"
           >
-            <div className={`relative flex items-center gap-1 sm:gap-2 px-2 sm:px-3.5 py-1.5 sm:py-2 rounded-full ${langFont}`}>
+            <div className={`relative flex flex-wrap min-[360px]:flex-nowrap items-center justify-center gap-1 sm:gap-2 px-2 sm:px-3.5 py-2 min-[360px]:py-1.5 sm:py-2 rounded-2xl min-[360px]:rounded-full ${langFont}`}>
               {statusMessage ? (
                 <div className="flex items-center gap-2 text-xs font-semibold text-emerald-400 px-2 py-0.5">
                   <div className="w-5 h-5 rounded-full bg-emerald-500/20 flex items-center justify-center shrink-0">
