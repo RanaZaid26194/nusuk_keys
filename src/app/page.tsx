@@ -701,18 +701,33 @@ export default function Home()
     catch {}
   }, [getUserVotes]);
 
-  // 150ms content fade before applying direction to prevent layout mirroring flash
+  // Instant swap for same-direction switches (EN/ID/BN), 120ms crossfade only across LTR <-> RTL
   const handleLanguageChange = (newLang: Language) =>
   {
     if (newLang === lang)
       return;
 
-    setIsLanguageFlipping(true);
     if (langTimer1Ref.current)
       clearTimeout(langTimer1Ref.current);
     if (langTimer2Ref.current)
       clearTimeout(langTimer2Ref.current);
 
+    const dirChanges = isRtlLanguage(newLang) !== isRtlLanguage(lang);
+
+    if (!dirChanges)
+    {
+      setIsLanguageFlipping(false);
+      setLang(newLang);
+      safeSet(LOCAL_STORAGE_LANG, newLang);
+      if (typeof document !== "undefined")
+      {
+        document.documentElement.setAttribute("dir", isRtlLanguage(newLang) ? "rtl" : "ltr");
+        document.documentElement.setAttribute("lang", newLang);
+      }
+      return;
+    }
+
+    setIsLanguageFlipping(true);
     langTimer1Ref.current = setTimeout(() =>
     {
       try
@@ -730,9 +745,9 @@ export default function Home()
         langTimer2Ref.current = setTimeout(() =>
         {
           setIsLanguageFlipping(false);
-        }, 50);
+        }, 40);
       }
-    }, 150);
+    }, 120);
   };
 
   // Fetch fresh stats & sync any locally marked used keys on mount, and quietly poll stats while visible

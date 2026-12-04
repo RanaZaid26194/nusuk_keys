@@ -319,17 +319,24 @@ export const DailyAyah: React.FC<DailyAyahProps> = ({ lang, onOpenInfo, mockFrid
             >
               {/* 1 & 6. Label above the ayah with Friday conditional */}
               <div className="flex items-center justify-center gap-1.5 mb-1">
-                <span
-                  className={
-                    isAr
-                      ? "font-arabic text-xs text-gold-700 dark:text-gold-accent/90 font-medium tracking-normal select-none"
-                      : lang === "bn"
-                        ? "font-bengali text-[11px] text-gold-700 dark:text-gold-accent/90 font-semibold select-none"
-                        : "text-[10px] uppercase tracking-widest text-gold-700 dark:text-gold-accent/90 font-semibold font-mono select-none"
-                  }
-                >
-                  {labelText}
-                </span>
+                <AnimatePresence mode="wait" initial={false}>
+                  <motion.span
+                    key={`label-${lang}-${isFriday ? 'fri' : 'reg'}`}
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    transition={{ duration: shouldReduceMotion ? 0.08 : 0.14, ease: "easeOut" }}
+                    className={
+                      isAr
+                        ? "font-arabic text-xs text-gold-700 dark:text-gold-accent/90 font-medium tracking-normal select-none"
+                        : lang === "bn"
+                          ? "font-bengali text-[11px] text-gold-700 dark:text-gold-accent/90 font-semibold select-none"
+                          : "text-[10px] uppercase tracking-widest text-gold-700 dark:text-gold-accent/90 font-semibold font-mono select-none"
+                    }
+                  >
+                    {labelText}
+                  </motion.span>
+                </AnimatePresence>
               </div>
 
               {/* 1 & 2. Arabic ayah: gold-800 in light, gold-200 in dark, Amiri font, whole word stagger, lang='ar' */}
@@ -387,34 +394,45 @@ export const DailyAyah: React.FC<DailyAyahProps> = ({ lang, onOpenInfo, mockFrid
                 })}
               </motion.div>
 
-              {/* Localized translation (English, Bahasa Indonesia, or Bengali) and reference */}
-              {!isAr && (
-                <div className="mt-1.5">
-                  <div
-                    style={{ textAlign: "center" }}
-                    className={`text-xs sm:text-sm text-zinc-700 dark:text-zinc-300 font-medium text-center !text-center transition-colors mx-auto leading-relaxed ${langFont}`}
+              {/* Localized reference / translation with silky language crossfade while keeping Arabic ayah steady */}
+              <AnimatePresence mode="wait" initial={false}>
+                {!isAr ? (
+                  <motion.div
+                    key={`trans-${lang}`}
+                    initial={{ opacity: 0, y: shouldReduceMotion ? 0 : 2 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: shouldReduceMotion ? 0 : -2 }}
+                    transition={{ duration: shouldReduceMotion ? 0.08 : 0.14, ease: "easeOut" }}
+                    className="mt-1.5"
                   >
-                    “{cleanEnglishAyah(localizedTranslation)}” — [{t.dailyAyah.surahWord} {surahNameLocalized} ({ayahCoordLocalized})]
-                  </div>
-                  <div
+                    <div
+                      style={{ textAlign: "center" }}
+                      className={`text-xs sm:text-sm text-zinc-700 dark:text-zinc-300 font-medium text-center !text-center transition-colors mx-auto leading-relaxed ${langFont}`}
+                    >
+                      “{cleanEnglishAyah(localizedTranslation)}” — [{t.dailyAyah.surahWord} {surahNameLocalized} ({ayahCoordLocalized})]
+                    </div>
+                    <div
+                      style={{ textAlign: "center" }}
+                      className={`text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5 text-center !text-center mx-auto ${langFont}`}
+                    >
+                      {translatorLabel}
+                    </div>
+                  </motion.div>
+                ) : (
+                  <motion.div
+                    key="trans-ar"
+                    initial={{ opacity: 0, y: shouldReduceMotion ? 0 : 2 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: shouldReduceMotion ? 0 : -2 }}
+                    transition={{ duration: shouldReduceMotion ? 0.08 : 0.14, ease: "easeOut" }}
+                    dir="rtl"
                     style={{ textAlign: "center" }}
-                    className={`text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5 text-center !text-center mx-auto ${langFont}`}
+                    className="text-xs sm:text-sm text-zinc-700 dark:text-zinc-300 font-arabic font-medium mt-1.5 text-center !text-center transition-colors mx-auto"
                   >
-                    {translatorLabel}
-                  </div>
-                </div>
-              )}
-
-              {/* 2. In Arabic mode: Arabic reference only, in high-contrast zinc */}
-              {isAr && (
-                <div
-                  dir="rtl"
-                  style={{ textAlign: "center" }}
-                  className="text-xs sm:text-sm text-zinc-700 dark:text-zinc-300 font-arabic font-medium mt-1.5 text-center !text-center transition-colors mx-auto"
-                >
-                  [{ayah.surahNameAr} ({toArabicIndic(ayah.numberInSurah) || ayah.numberInSurah})]
-                </div>
-              )}
+                    [{ayah.surahNameAr} ({toArabicIndic(ayah.numberInSurah) || ayah.numberInSurah})]
+                  </motion.div>
+                )}
+              </AnimatePresence>
             </motion.div>
           )}
         </AnimatePresence>

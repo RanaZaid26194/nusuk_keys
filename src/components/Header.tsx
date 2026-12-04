@@ -142,7 +142,7 @@ const HeaderComponent: React.FC<HeaderProps> = ({
               aria-label={t.nav.switchLanguage}
               className={`flex items-center gap-1 min-[360px]:gap-1.5 h-8 sm:h-9 px-1.5 min-[360px]:px-2 sm:px-2.5 rounded-xl bg-zinc-100 dark:bg-zinc-900 hover:bg-zinc-200/70 dark:hover:bg-zinc-800/80 border border-zinc-200 dark:border-zinc-800 text-zinc-800 dark:text-zinc-100 text-xs font-medium shadow-sm transition-colors cursor-pointer touch-manipulation ${langFont}`}
             >
-              <Globe className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 flex-shrink-0" />
+              <Globe className={`w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 flex-shrink-0 transition-transform duration-200 ${langMenuOpen ? 'scale-110 rotate-12' : ''}`} />
               <span className="leading-none whitespace-nowrap">{currentLangOption.shortLabel}</span>
               <ChevronDown className={`w-3.5 h-3.5 text-zinc-500 dark:text-zinc-400 transition-transform duration-200 ${langMenuOpen ? 'rotate-180' : ''}`} />
             </motion.button>
@@ -152,23 +152,24 @@ const HeaderComponent: React.FC<HeaderProps> = ({
                 <motion.div
                   role="listbox"
                   aria-label={t.nav.switchLanguage}
-                  initial={{ opacity: 0, y: 6, scale: 0.96 }}
+                  initial={{ opacity: 0, y: -4, scale: 0.94 }}
                   animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: 6, scale: 0.96 }}
-                  transition={{ duration: 0.15, ease: "easeOut" }}
-                  className="absolute right-0 rtl:right-auto rtl:left-0 mt-2 w-44 p-1.5 rounded-2xl bg-white/95 dark:bg-zinc-900/95 backdrop-blur-xl border border-zinc-200 dark:border-zinc-800 shadow-xl shadow-zinc-950/10 dark:shadow-black/50 z-50"
+                  exit={{ opacity: 0, y: -4, scale: 0.94 }}
+                  transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+                  className="absolute right-0 rtl:right-auto rtl:left-0 origin-top-right rtl:origin-top-left mt-2 w-44 p-1.5 rounded-2xl bg-white/95 dark:bg-zinc-900/95 backdrop-blur-xl border border-zinc-200 dark:border-zinc-800 shadow-xl shadow-zinc-950/10 dark:shadow-black/50 z-50"
                 >
                   {SUPPORTED_LANGUAGES.map((opt) =>
                   {
                     const isSelected = opt.code === lang;
                     const optFont = getLangFontClass(opt.code);
                     return (
-                      <button
+                      <motion.button
                         key={opt.code}
                         type="button"
                         role="option"
                         aria-selected={isSelected}
                         dir={opt.dir}
+                        whileTap={{ scale: 0.98 }}
                         onClick={() => handleLang(opt.code)}
                         className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-xs font-medium transition-colors cursor-pointer ${optFont} ${
                           isSelected
@@ -182,8 +183,17 @@ const HeaderComponent: React.FC<HeaderProps> = ({
                           </span>
                           <span className="truncate leading-[1.4]">{opt.nativeName}</span>
                         </span>
-                        {isSelected && <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 flex-shrink-0" />}
-                      </button>
+                        {isSelected && (
+                          <motion.span
+                            initial={{ scale: 0.5, opacity: 0 }}
+                            animate={{ scale: 1, opacity: 1 }}
+                            transition={{ type: "spring", stiffness: 500, damping: 25 }}
+                            className="flex-shrink-0"
+                          >
+                            <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                          </motion.span>
+                        )}
+                      </motion.button>
                     );
                   })}
                 </motion.div>

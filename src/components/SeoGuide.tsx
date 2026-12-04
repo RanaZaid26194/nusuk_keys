@@ -1,10 +1,12 @@
 "use client";
 
 import React, { useState } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ChevronDown, HelpCircle, Sparkles } from "lucide-react";
 import { Language } from "@/lib/types";
 import { translations } from "@/lib/translations";
 import { getLangFontClass } from "@/lib/i18n";
+import { playHapticSound } from "@/lib/audio";
 
 interface SeoGuideProps {
   lang: Language;
@@ -14,9 +16,11 @@ interface SeoGuideProps {
 export const SeoGuide: React.FC<SeoGuideProps> = ({ lang }) => {
   const g = translations[lang].seoGuide;
   const langFont = getLangFontClass(lang);
+  const shouldReduceMotion = useReducedMotion();
   const [openFaq, setOpenFaq] = useState<number | null>(null);
 
   const toggleFaq = (index: number) => {
+    playHapticSound("click");
     setOpenFaq(prev => (prev === index ? null : index));
   };
 
@@ -102,11 +106,21 @@ export const SeoGuide: React.FC<SeoGuideProps> = ({ lang }) => {
                   <span className={`${langFont} ${lang === "ar" ? "text-base" : ""}`}>{item.q}</span>
                   <ChevronDown className={`w-4 h-4 text-zinc-400 transition-transform duration-200 flex-shrink-0 ${isOpen ? "rotate-180 text-emerald-500" : ""}`} />
                 </button>
-                {isOpen && (
-                  <div className="px-4 pb-4 pt-1 text-xs sm:text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed border-t border-zinc-100 dark:border-zinc-800/40">
-                    <p className={langFont}>{item.a}</p>
-                  </div>
-                )}
+                <AnimatePresence initial={false}>
+                  {isOpen && (
+                    <motion.div
+                      initial={shouldReduceMotion ? { opacity: 0 } : { height: 0, opacity: 0 }}
+                      animate={{ height: "auto", opacity: 1 }}
+                      exit={shouldReduceMotion ? { opacity: 0 } : { height: 0, opacity: 0 }}
+                      transition={{ duration: shouldReduceMotion ? 0.1 : 0.2, ease: [0.22, 1, 0.36, 1] }}
+                      className="overflow-hidden"
+                    >
+                      <div className="px-4 pb-4 pt-2 text-xs sm:text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed border-t border-zinc-100 dark:border-zinc-800/40">
+                        <p className={langFont}>{item.a}</p>
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
               </div>
             );
           })}
