@@ -5,7 +5,7 @@
 **The Community-Powered Directory for Nusuk Umrah Challenge Keys**
 
 [![Live Deployment](https://img.shields.io/badge/Production-keys--nusuk.vercel.app-10b981?style=for-the-badge&logo=vercel&logoColor=white)](https://keys-nusuk.vercel.app)
-[![Next.js](https://img.shields.io/badge/Next.js%2014-black?style=for-the-badge&logo=next.js&logoColor=white)](https://nextjs.org)
+[![Next.js](https://img.shields.io/badge/Next.js%2016-black?style=for-the-badge&logo=next.js&logoColor=white)](https://nextjs.org)
 [![React](https://img.shields.io/badge/React%2018-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)](https://react.dev)
 [![TypeScript](https://img.shields.io/badge/TypeScript%205-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org)
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind%20CSS-38B2AC?style=for-the-badge&logo=tailwind_css&logoColor=white)](https://tailwindcss.com)
@@ -14,7 +14,7 @@
 
 <br />
 
-A high-performance, modern progressive web application designed to help pilgrims worldwide discover, verify, and share referral keys (`NG-...`) for challenges in the official **Nusuk (نسك)** mobile app. Built with Next.js 14, Supabase, Tailwind CSS, and Framer Motion.
+A high-performance progressive web app that helps pilgrims worldwide discover, verify, and share referral keys (`NG-...`) for challenges in the official **Nusuk (نسك)** app. Built with Next.js 16 (App Router), Supabase, Tailwind CSS, and Framer Motion.
 
 [Explore Live App](https://keys-nusuk.vercel.app) · [View Architecture](ARCHITECTURE.md) · [Security Model](SECURITY.md) · [Contributing Guide](CONTRIBUTING.md) · [Report Issue](https://github.com/RanaZaid26194/nusuk_keys/issues)
 
@@ -24,159 +24,128 @@ A high-performance, modern progressive web application designed to help pilgrims
 
 ## ⚡ Highlights & Key Capabilities
 
-- **⚡ 4-Stage Progressive Hydration Pipeline**:
-  - **Stage 1 (<100ms)**: Renders the first 500 challenge keys instantly upon load.
-  - **Stage 2 (Background Sync)**: Fetches up to 1,000 keys silently.
-  - **Stage 3 (Background Sync)**: Expands the list to 1,500 keys.
-  - **Stage 4 (Parallel Streaming)**: Hydrates the full catalog of **7,000+ keys** without locking the UI thread.
-  - **Automatic Ghost Key Pruning**: Automatically prunes deleted/expired keys on complete catalog load while preserving recently submitted local keys and in-flight votes.
-- **💾 Zero-Latency Local Caching (SWR)**: Utilizes `localStorage` with versioned cache busting (`nusuk_keys_cache_v2`) and SSR-safe error handling (`safeStorage.ts`). Return visits render in **0ms** from local storage while syncing fresh changes in the background.
-- **🎨 Modern Minimalist Glassmorphic Design**:
-  - Dark zinc glassmorphic surfaces (`bg-zinc-900/60`, `backdrop-blur-xl`).
-  - Smooth rounded squircles and micro-badges.
-  - Fluid spring physics powered by `framer-motion` (stiffness: 400, damping: 30).
-  - Web Audio API procedural sound synthesizers generating zero-latency mechanical clicks and soft chime tones on user interactions.
-- **🕌 Native Bi-directional RTL & Sacred Calligraphy**:
-  - Instant one-tap switcher between **English (LTR)** and **العربية (RTL)** with mirrored layouts.
-  - Daily Quranic Ayah banner rotating automatically with live API integration and verified offline fallback.
-  - Platform-aware Ayah end marker engine (`۝`): precision composite centering on iOS WebKit while preserving native HarfBuzz ligatures on Desktop and Android.
-  - Handcrafted **Nasta'liq** calligraphy style typography for Quranic Ayahs (*Surah Al-Ma'idah 5:2*) and Hadith (*Sahih Muslim 2699*), rendered with vertical breathing room.
-- **🔒 Strict Verification & 4-Tier Status Engine (`keyStatus.ts`)**:
-  - Unified status resolver categorizing keys into **Verified Active** (`2+` upvotes, `75%+` rating), **Likely Working** (`10+` copies, clean dislike ratio), **Needs Verification**, and **Expired / Inactive** (`downvotes > upvotes + 3`) across both `KeyCard` badges and the **Verified Working** filter.
-  - Distinct icons, border styles, and WCAG-verified palettes across light, dark, and grayscale views, paired with tap- and keyboard-accessible threshold tooltips.
-- **🛡️ Multi-Tier Security, Anti-Abuse & Moderation**:
-  - Client & database level Regex sanitization: `^NG-[A-Za-z0-9_-]+$`.
-  - Atomic RPC-Only Mutations: Direct `UPDATE` revoked from `anon`/`authenticated`; counters modify exclusively through hardened `SECURITY DEFINER` stored procedures (`cast_vote`, `increment_copy`).
-  - Post-Vote Locking: Vote buttons lock immediately post-vote with bilingual feedback (`"You already voted"` / `"لقد قمت بالتصويت مسبقاً"`).
-  - Dedicated pilgrim **Report Modal** with native mailto routing and instant clipboard copy for rapid invalid key removal.
-  - Token-bucket client-side rate limiting (prevents rapid submission spam).
-  - Real-time duplicate key detection against Supabase Postgres with animated shake alerts.
-  - Postgres Row-Level Security (RLS) guaranteeing tamper-proof public read/insert permissions.
-- **📱 PWA & Mobile Installability**:
-  - Fully compliant Progressive Web App with `manifest.json`, high-resolution iOS touch icons, and Android standalone display mode.
-- **🔍 SEO & LLM Ready**:
-  - Dynamic `sitemap.xml`, `robots.txt`, and crawler-friendly `llms.txt`.
-  - Rich 1200×630 OpenGraph and Twitter cards for social sharing.
-  - Integrated Vercel Web Analytics and Speed Insights for real-time Core Web Vitals monitoring.
+- **🔒 Server-Only Database Access**: The browser never talks to Supabase directly. Every read and write flows through `/api/*` routes that use a server-side Supabase client (service role key). The anon key is only a temporary fallback during rollout.
+- **📄 Offset-Paginated API with Hard Caps**: The directory loads **24 keys per request** (`/api/keys?offset=&limit=`) with stable compound ordering (`created_at DESC, id ASC`, plus sort-specific indexes). Deep pagination is capped to block bulk scraping: **504 keys per tab/sort** and **120 keys per search query**, returned with an explicit `capped: true` flag.
+- **🛡️ Edge-Level API Protection** (`src/proxy.ts`): Method allowlist, scraper/automation User-Agent rejection, `Sec-Fetch-Site` cross-site blocking, POST `Origin` validation, and per-IP sliding-window rate limits on every endpoint. Optional Upstash Redis backing for globally distributed limits; falls back to an in-process limiter automatically.
+- **💾 Local-First UX (SWR)**: A versioned `localStorage` cache (`nusuk_keys_cache_v3`) paints the last-known list instantly on return visits while fresh pages reconcile in the background. Reads are cached at the edge (`s-maxage=10, stale-while-revalidate=20`; `5/15` for search), and stats at `s-maxage=15`.
+- **⚡ Optimistic Interactions**: Copy and vote actions update the UI immediately, then reconcile with the server. In-flight actions are protected from background refreshes (`pendingIdsRef`, 15s TTL), locally submitted keys survive sync for 10 minutes, and copy counts are soft-limited to once per key per 24h.
+- **🎨 Modern Minimalist Glassmorphic Design**: Dark zinc glass surfaces, rounded squircles, spring physics via `framer-motion`, and procedural Web Audio sounds (no audio files shipped).
+- **🕌 Four Languages, First-Class RTL**: English, العربية (RTL), Bahasa Indonesia, বাংলা. Browser-language detection, `?lang=` deep links, `hreflang` alternates, per-language fonts (Inter, Amiri, Noto Sans Bengali) and Nasta'liq for Quranic/Hadith excerpts.
+- **📖 Daily Ayah Banner**: Deterministic daily verse with translations fetched from `api.alquran.cloud`, day-scoped caching, retry limits, a generated offline fallback bundle, and a guaranteed static fallback (5:2) so the banner never renders blank.
+- **🔢 Strict Key Format & Smart Paste**: Codes must match exactly `NG-` + 8 alphanumeric characters. Arabic-Indic and Persian numerals are normalized, and pasted Nusuk deep links (`?id=NG-…`) or WhatsApp messages are parsed down to the bare code.
+- **🏅 4-Tier Status Engine** (`src/lib/keyStatus.ts`): A single source of truth classifies keys as **Verified**, **Likely Working**, **Needs Verification**, or **Expired**. Both card badges and the *Verified* tab filter consume the same function, so thresholds can never drift.
+- **🗄️ Database-Enforced Integrity**: A `CHECK (code ~ '^NG-[A-Za-z0-9]{8}$')` constraint, Row Level Security, and revoked `UPDATE` privileges for `anon`/`authenticated`. Counters change **only** through `SECURITY DEFINER` RPCs (`cast_vote`, `increment_copy`), restricted to `service_role` after lockdown.
+- **📱 PWA & Mobile Installability**: Standalone display mode, maskable icons, and an in-app install prompt.
+- **🔍 SEO & LLM Ready**: JSON-LD (`WebApplication`, `WebSite`, `FAQPage`), dynamic `robots.txt` (explicit AI-crawler allow rules), `sitemap.xml`, `llms.txt` / `llms-full.txt`, and 1200×630 OpenGraph/Twitter cards.
+- **📊 Privacy-Friendly Analytics**: Vercel Web Analytics + Speed Insights with named conversion events (`Key Copied`, `Key Voted`, `Key Submitted`, `Language Switched`, `Site Shared`). No cookies, no personal data.
 
 ---
 
 ## 🏗️ Architecture Overview
 
 ```mermaid
-graph TD
-    User([Pilgrim / User]) -->|Visits App| Edge[Vercel Global Edge Network]
-    Edge -->|SSR HTML + CSS| Browser[Client Browser]
-    
-    subgraph Browser Storage
-        Browser -->|Read Cache| LS[(LocalStorage SWR Cache)]
-        LS -->|0ms Instant Paint| UI[Minimalist Glassmorphic UI]
-    end
+graph LR
+    U([Pilgrim]) --> CDN[Vercel Edge Network]
+    CDN --> Next[Next.js 16 App Router]
+    Next -->|SSR HTML/CSS| Browser[Client Browser]
 
-    subgraph 4-Stage Hydration Pipeline
-        Browser -->|Stage 1: Range 0-499| PostgREST[Supabase PostgREST API]
-        PostgREST -->|Stage 2: Range 500-999| PostgREST
-        PostgREST -->|Stage 3: Range 1000-1499| PostgREST
-        PostgREST -->|Stage 4: Range 1500-End| PostgREST
-        PostgREST -->|Postgres DB Pool| DB[(Supabase PostgreSQL 15)]
-    end
+    Browser -->|fetch /api/*| Proxy[Edge Middleware<br/>src/proxy.ts]
+    Proxy -->|UA / origin / rate limits| API[Route Handlers<br/>/api/keys · /vote · /copy · /used · /stats]
+    API -->|service-role client| DB[(Supabase PostgreSQL<br/>challenge_keys)]
 
-    PostgREST -->|Stream Batches| Browser
-    Browser -->|Update Cache & State| UI
+    Browser <--> LS[(localStorage<br/>SWR cache v3)]
+
+    subgraph Supabase
+        DB --> RPC[SECURITY DEFINER RPCs<br/>cast_vote · increment_copy · get_stats]
+    end
 ```
 
-For an exhaustive explanation of the data flow, state management, and audio synthesis, see [ARCHITECTURE.md](ARCHITECTURE.md).
+**Request path in one sentence:** the client only ever calls same-origin `/api/*` endpoints, the edge middleware filters bots/origins and rate-limits by IP, route handlers validate input and use the service-role client, and the database itself only accepts counter mutations through RPCs.
+
+For the full data flow, security layering, caching constants, and database migrations, see [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ---
 
-## 🗄️ Database Schema & RLS Policies
+## 📄 API Endpoints
 
-Run this in your **Supabase SQL Editor** to initialize the table, indexes, and Row Level Security policies:
+| Endpoint | Method | Purpose | Edge rate limit |
+| --- | --- | --- | --- |
+| `/api/keys` | GET | Paginated key list (`tab`, `sort`, `q`, `offset`, `limit`) | 30 / min |
+| `/api/keys` | POST | Submit a new `NG-…` key | 5 / 10 min |
+| `/api/keys/vote` | POST | Upvote/downvote via `cast_vote` RPC | 20 / min |
+| `/api/keys/copy` | POST | Copy counter via `increment_copy` RPC | 35 / min |
+| `/api/keys/used` | POST | Batch lookup of locally saved codes (max 100) | 25 / min |
+| `/api/stats` | GET | Aggregate counters via `get_challenge_keys_stats` (fallback query if RPC missing) | 30 / min |
 
-```sql
--- 1. Create table for challenge keys
-CREATE TABLE IF NOT EXISTS challenge_keys (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    code VARCHAR(50) UNIQUE NOT NULL,
-    upvotes INT DEFAULT 1,
-    downvotes INT DEFAULT 0,
-    copies_count INT DEFAULT 0,
-    is_active BOOLEAN DEFAULT TRUE,
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
-    last_verified_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
-);
+All limits are per IP, sliding-window. Responses carry `X-RateLimit-*` headers and `429` responses include `Retry-After`.
 
--- 2. Create optimized compound indexes for sorting and filtering
-CREATE INDEX IF NOT EXISTS idx_challenge_keys_active 
-ON challenge_keys (is_active, upvotes DESC, created_at DESC);
+---
 
-CREATE INDEX IF NOT EXISTS idx_challenge_keys_code 
-ON challenge_keys (code);
+## 🗄️ Database Setup
 
--- 3. Enable Row Level Security (RLS)
-ALTER TABLE challenge_keys ENABLE ROW LEVEL SECURITY;
+SQL migrations live in the repository root. **Order matters.**
 
--- 4. RLS Policies
--- Allow anyone to read active keys
-CREATE POLICY "Allow public read active keys" 
-ON challenge_keys FOR SELECT 
-USING (is_active = true);
+**Fresh project** (empty database):
 
--- Allow anyone to submit a new key conforming to the NG format
-CREATE POLICY "Allow public submit new keys" 
-ON challenge_keys FOR INSERT 
-WITH CHECK (code ~ '^NG-[A-Za-z0-9_-]+$');
+1. `supabase_schema.sql` — table, format constraint, indexes, RLS policies (SELECT + constrained INSERT only), RPC functions, seed rows.
+2. `supabase_proxy_lockdown.sql` — sort/verified indexes, aggregate stats RPC, and full lockdown: all RLS policies dropped, table privileges revoked from `anon`/`authenticated`, RPC execution restricted to `service_role`.
+3. `supabase_verify.sql` — read-only checks that RLS, constraints, and revoked privileges are in place.
 
--- Allow community voting and copy count incrementing
-CREATE POLICY "Allow voting updates" 
-ON challenge_keys FOR UPDATE 
-USING (true);
+Run step 2 only after `SUPABASE_SERVICE_ROLE_KEY` is configured in your deployment, since public access is removed.
 
--- 5. Enable Realtime Publications
-ALTER PUBLICATION supabase_realtime ADD TABLE challenge_keys;
-```
+**Existing project** (incremental hardening): `supabase_atomic_counters.sql` → `supabase_key_format.sql` → `supabase_lockdown.sql` → `supabase_proxy_lockdown.sql` → `supabase_verify.sql`.
+
+> [!IMPORTANT]
+> After lockdown, client-side PostgREST access stops working by design. The app requires the server proxy, so never deploy app code without the corresponding Vercel environment variables.
 
 ---
 
 ## 🚀 Quick Start & Local Setup
 
 ### Prerequisites
-- Node.js 18.17+ or Node.js 20+
-- npm or pnpm or bun
+- Node.js 18.17+ (20+ recommended)
+- npm, pnpm, or bun
 
-### 1. Clone the Repository
+### 1. Clone & install
 ```bash
 git clone https://github.com/RanaZaid26194/nusuk_keys.git
 cd nusuk_keys
-```
-
-### 2. Install Dependencies
-```bash
 npm install
 ```
 
-### 3. Setup Environment Variables
-Create a `.env.local` file in the root directory:
+### 2. Environment variables
+Create `.env.local` in the project root:
+
 ```env
-NEXT_PUBLIC_SUPABASE_URL=https://dttwxygghtdxokcebwta.supabase.co
-NEXT_PUBLIC_SUPABASE_ANON_KEY=your_supabase_anon_key_here
-NEXT_PUBLIC_SITE_URL=http://localhost:3000
+# Server-only Supabase credentials (never prefix with NEXT_PUBLIC_)
+SUPABASE_URL=https://your-project.supabase.co
+SUPABASE_SERVICE_ROLE_KEY=your_service_role_key
+
+# Optional: globally distributed rate limiting (per-instance fallback otherwise)
+# UPSTASH_REDIS_REST_URL=
+# UPSTASH_REDIS_REST_TOKEN=
 ```
 
 > [!NOTE]
-> If run without Supabase credentials, the application automatically falls back to an interactive local demo state with client storage persistence.
+> With no credentials at all, the app runs in **demo mode**: `/api/*` serves `src/lib/demoKeys.ts` and the UI stays fully interactive with local persistence. This is also handy for UI work.
 
-### 4. Start Development Server
+### 3. Develop
 ```bash
 npm run dev
 ```
+Visit [http://localhost:3000](http://localhost:3000).
 
-Visit [http://localhost:3000](http://localhost:3000) to view the application.
-
-### 5. Build for Production
+### 4. Build & run production locally
 ```bash
 npm run build
 npm start
+```
+
+### 5. Utility scripts
+```bash
+node scripts/build-icons.mjs      # regenerate PWA/favicon assets
+node scripts/build-fallback.mjs   # rebuild src/data/ayahs.json offline fallback
+npm run lint                      # ESLint (flat config)
 ```
 
 ---
@@ -185,80 +154,70 @@ npm start
 
 ```
 nusuk_keys/
-├── public/                       # Static assets & verification files
-│   ├── favicon.ico               # 32x32 multi-size favicon
-│   ├── icon.svg                  # Scalable vector icon
-│   ├── apple-icon.png            # 180x180 iOS home screen icon
-│   ├── og-image.png              # 1200x630 high-res OpenGraph card
-│   ├── twitter-image.png         # 1200x630 Twitter card
-│   ├── robots.txt                # Search engine crawler policies
-│   ├── llms.txt                  # Context-optimized crawler file for AI agents
-│   └── googlea2294fd447f1f41b.html # Google Search Console ownership verification
+├── public/                        # Static assets: icons, fonts, og/twitter images, llms.txt
+├── scripts/
+│   ├── build-icons.mjs            # PWA icon generator
+│   └── build-fallback.mjs         # Offline ayah fallback generator
+├── supabase_*.sql                 # Schema + hardening migrations (see Database Setup)
 ├── src/
 │   ├── app/
-│   │   ├── layout.tsx            # Global layout, fonts, meta tags & Vercel analytics
-│   │   ├── page.tsx              # Core app container, 4-stage hydration pipeline
-│   │   ├── globals.css           # Tailwind custom utilities, Nasta'liq font rules
-│   │   ├── manifest.ts           # PWA manifest generator
-│   │   ├── robots.ts             # Dynamic robots.txt generator
-│   │   └── sitemap.ts            # Dynamic XML sitemap generator
-│   ├── components/
-│   │   ├── Header.tsx            # Glassmorphic header, language switch, CTA
-│   │   ├── Hero.tsx              # Value proposition, live statistics, daily ayah banner
-│   │   ├── DailyAyah.tsx         # Daily rotating Quranic banner with live API & fallback
-│   │   ├── KeyGrid.tsx           # Search, filters, glass shimmer & card grid
-│   │   ├── KeyCard.tsx           # Interactive key card, copy action, up/down voting
-│   │   ├── StatusBadge.tsx       # 4-tier accessible status badge with dynamic tooltips
-│   │   ├── Tooltip.tsx           # Hover, focus, and touch-tap tooltip component
-│   │   ├── SubmitModal.tsx       # Share key dialog with live validation & haptics
-│   │   ├── InfoModal.tsx         # "Why Share?" modal with Nastaliq sacred quotes
-│   │   ├── NumberCounter.tsx     # Animated rolling counter for key totals
-│   │   └── Footer.tsx            # Sadaqah Jariyah footer & navigation links
-│   ├── data/
-│   │   ├── ayahs.json            # Curated verified offline fallback ayahs
-│   │   └── ayahLimits.json       # Character bounds for daily ayah validation
-│   └── lib/
-│       ├── audio.ts              # Web Audio API procedural sound synthesizer
-│       ├── dailyAyah.ts          # Deterministic daily ayah resolver & cache
-│       ├── keyStatus.ts          # Single source of truth for key status & thresholds
-│       ├── safeStorage.ts        # Throw-resilient SSR-safe localStorage wrapper
-│       ├── security.ts           # Code sanitization, validation & rate limiting
-│       ├── supabase.ts           # Supabase client instantiation
-│       ├── translations.ts       # Bilingual English & Arabic dictionaries
-│       ├── types.ts              # TypeScript interfaces & database schemas
-│       └── utils.ts              # Utility helpers
-├── ARCHITECTURE.md               # Technical architecture & hydration benchmark docs
-├── CONTRIBUTING.md               # Contribution and coding standards
-├── SECURITY.md                   # Security model & RLS threat boundaries
-├── CHANGELOG.md                  # Release notes & version changelog
-└── LICENSE                       # MIT License
+│   │   ├── layout.tsx             # Fonts, metadata, JSON-LD, CSP-friendly theme boot
+│   │   ├── page.tsx               # Main app: state, pagination, search/sort, i18n, actions
+│   │   ├── globals.css            # Tailwind utilities, Nasta'liq & theme rules
+│   │   ├── manifest.ts            # PWA manifest (/manifest.webmanifest)
+│   │   ├── robots.ts              # Dynamic robots.txt (incl. AI crawler rules)
+│   │   ├── sitemap.ts             # Dynamic sitemap.xml with hreflang alternates
+│   │   ├── api/
+│   │   │   ├── keys/route.ts      # GET list (paged/capped) · POST submit
+│   │   │   ├── keys/vote/route.ts # cast_vote RPC
+│   │   │   ├── keys/copy/route.ts # increment_copy RPC
+│   │   │   ├── keys/used/route.ts # batch lookup saved codes
+│   │   │   └── stats/route.ts     # aggregate stats RPC
+│   │   ├── error.tsx / global-error.tsx / not-found.tsx
+│   ├── components/                # Header, Hero, DailyAyah, KeyGrid, KeyCard, StatusBadge,
+│   │                              # Tooltip, Submit/Info/Report modals, FeedbackDock,
+│   │                              # ThemeToggle, PWAInstallPrompt, NumberCounter, ...
+│   ├── data/                      # ayahs.json (offline fallback), ayahLimits.json
+│   ├── lib/
+│       ├── keyFormat.ts           # NG- format, numeral normalization, smart paste parsing
+│       ├── keyStatus.ts           # Single-source status thresholds
+│       ├── security.ts            # Client-side submit/report rate limiting
+│       ├── rateLimit.ts           # Edge sliding-window limiter (Upstash + memory fallback)
+│       ├── supabaseServer.ts      # Service-role client, column whitelist, config detection
+│       ├── dailyAyah.ts           # Daily verse resolver, cache, fallback chain
+│       ├── i18n.ts                # Language registry, RTL detection, browser detection
+│       ├── translations.ts        # EN / AR / ID / BN dictionaries
+│       ├── analytics.ts           # Typed Vercel Analytics events
+│       ├── shareSite.ts           # Web Share API + clipboard fallback
+│       ├── usedKeys.ts            # Local "used" history
+│       ├── audio.ts               # Procedural Web Audio sounds
+│       ├── safeStorage.ts         # SSR-safe localStorage wrapper
+│       └── types.ts               # Shared interfaces & unions
+│   └── proxy.ts                   # Edge middleware for /api/:path*
 ```
 
 ---
 
 ## 🤝 Contributing & Community Support
 
-Contributions, feedback, and feature suggestions are warmly welcomed! As a community-driven project, help from developers and pilgrims worldwide makes this service better for everyone.
+Contributions are warmly welcomed:
 
-Ways you can contribute:
-- **Translations**: Help translate the interface into languages spoken by pilgrims worldwide (Urdu, Indonesian, Turkish, Malay, French, etc.).
-- **Feature Enhancements**: UI polish, accessibility improvements, and performance optimizations.
-- **Reporting Issues**: Found a bug or an edge case? Please open an issue on GitHub.
+- **Translations**: Urdu, Turkish, Malay, and French are still open — the language registry lives in `src/lib/i18n.ts` and dictionaries in `src/lib/translations.ts`.
+- **Feature Enhancements**: UI polish, accessibility, performance.
+- **Bug Reports**: Please include device, browser, language, and steps to reproduce.
 
-To get started:
-1. **Fork** the repository.
+1. Fork the repository.
 2. Create a branch (`git checkout -b feature/your-feature`).
-3. Commit your work (`git commit -m 'feat: describe your feature'`).
-4. Push to the branch (`git push origin feature/your-feature`).
-5. Open a **Pull Request**.
+3. Commit (`git commit -m 'feat: describe your feature'`).
+4. Push and open a Pull Request.
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for full development guidelines.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for details.
 
 ---
 
 ## 🌍 Open-Source & Sadaqah Jariyah
 
-This project was built with the singular intention of serving the global Umrah & Hajj community. Earning rewards and completing challenges in the Nusuk app should be accessible, seamless, and completely free of spam or ads.
+Built with the intention of serving the global Umrah & Hajj community. Discovering and completing challenges in the Nusuk app should be accessible, seamless, and free of spam or ads.
 
 > «وَتَعَاوَنُوا عَلَى الْبِرِّ وَالتَّقْوَىٰ»  
 > *“And cooperate in righteousness and piety...”* — [Surah Al-Ma'idah 5:2]
