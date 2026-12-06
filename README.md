@@ -30,7 +30,7 @@ A high-performance progressive web app that helps pilgrims worldwide discover, v
 - **💾 Local-First UX (SWR)**: A versioned `localStorage` cache (`nusuk_keys_cache_v3`) paints the last-known list instantly on return visits while fresh pages reconcile in the background. Reads are cached at the edge (`s-maxage=10, stale-while-revalidate=20`; `5/15` for search), and stats at `s-maxage=15`.
 - **⚡ Optimistic Interactions**: Copy and vote actions update the UI immediately, then reconcile with the server. In-flight actions are protected from background refreshes (`pendingIdsRef`, 15s TTL), locally submitted keys survive sync for 10 minutes, and copy counts are soft-limited to once per key per 24h.
 - **🎨 Modern Minimalist Glassmorphic Design**: Dark zinc glass surfaces, rounded squircles, spring physics via `framer-motion`, and procedural Web Audio sounds (no audio files shipped).
-- **🕌 Four Languages, First-Class RTL**: English, العربية (RTL), Bahasa Indonesia, বাংলা. Browser-language detection, `?lang=` deep links, `hreflang` alternates, per-language fonts (Inter, Amiri, Noto Sans Bengali) and Nasta'liq for Quranic/Hadith excerpts.
+- **🕌 Four Languages, First-Class RTL, Server-Rendered**: English, العربية (RTL), Bahasa Indonesia, বাংলা — each served as a static route (`/en`, `/ar`, `/id`, `/bn`) with the correct `<html lang dir>`, localized metadata, canonical URL and `hreflang` cluster. Switching language stays instant in-page while the address bar updates to the locale route; legacy `?lang=` links 308-redirect. Per-language fonts (Inter, Amiri, Noto Sans Bengali) and Nasta'liq for Quranic/Hadith excerpts.
 - **📖 Daily Ayah Banner**: Deterministic daily verse with translations fetched from `api.alquran.cloud`, day-scoped caching, retry limits, a generated offline fallback bundle, and a guaranteed static fallback (5:2) so the banner never renders blank.
 - **🔢 Strict Key Format & Smart Paste**: Codes must match exactly `NG-` + 8 alphanumeric characters. Arabic-Indic and Persian numerals are normalized, and pasted Nusuk deep links (`?id=NG-…`) or WhatsApp messages are parsed down to the bare code.
 - **🏅 4-Tier Status Engine** (`src/lib/keyStatus.ts`): A single source of truth classifies keys as **Verified**, **Likely Working**, **Needs Verification**, or **Expired**. Both card badges and the *Verified* tab filter consume the same function, so thresholds can never drift.
@@ -61,6 +61,8 @@ graph LR
 ```
 
 **Request path in one sentence:** the client only ever calls same-origin `/api/*` endpoints, the edge middleware filters bots/origins and rate-limits by IP, route handlers validate input and use the service-role client, and the database itself only accepts counter mutations through RPCs.
+
+**Localized routes:** `/[lang]` generates static HTML for `en`, `ar`, `id`, and `bn` at build time (localized `<title>`, description, canonical, `hreflang`, OpenGraph locale, and FAQ JSON-LD). `/` permanently redirects to `/en`, and legacy `/?lang=…` links permanently redirect to their locale route.
 
 For the full data flow, security layering, caching constants, and database migrations, see [ARCHITECTURE.md](ARCHITECTURE.md).
 
@@ -133,7 +135,7 @@ SUPABASE_SERVICE_ROLE_KEY=your_service_role_key
 ```bash
 npm run dev
 ```
-Visit [http://localhost:3000](http://localhost:3000).
+Visit [http://localhost:3000](http://localhost:3000) — the bare root redirects to `/en`.
 
 ### 4. Build & run production locally
 ```bash
@@ -155,18 +157,22 @@ npm run lint                      # ESLint (flat config)
 ```
 nusuk_keys/
 ├── public/                        # Static assets: icons, fonts, og/twitter images, llms.txt
+├── docs/
+│   └── daily-keys-image-plan.md   # Planned: daily share image with codes + QR
 ├── scripts/
 │   ├── build-icons.mjs            # PWA icon generator
 │   └── build-fallback.mjs         # Offline ayah fallback generator
 ├── supabase_*.sql                 # Schema + hardening migrations (see Database Setup)
 ├── src/
 │   ├── app/
-│   │   ├── layout.tsx             # Fonts, metadata, JSON-LD, CSP-friendly theme boot
-│   │   ├── page.tsx               # Main app: state, pagination, search/sort, i18n, actions
+│   │   ├── [lang]/
+│   │   │   ├── layout.tsx         # Root layout: html lang/dir, fonts, metadata, JSON-LD
+│   │   │   ├── page.tsx           # Static locale page (en / ar / id / bn)
+│   │   │   └── not-found.tsx
 │   │   ├── globals.css            # Tailwind utilities, Nasta'liq & theme rules
 │   │   ├── manifest.ts            # PWA manifest (/manifest.webmanifest)
 │   │   ├── robots.ts              # Dynamic robots.txt (incl. AI crawler rules)
-│   │   ├── sitemap.ts             # Dynamic sitemap.xml with hreflang alternates
+│   │   ├── sitemap.ts             # Dynamic sitemap.xml (4 locales + hreflang)
 │   │   ├── api/
 │   │   │   ├── keys/route.ts      # GET list (paged/capped) · POST submit
 │   │   │   ├── keys/vote/route.ts # cast_vote RPC
@@ -174,9 +180,9 @@ nusuk_keys/
 │   │   │   ├── keys/used/route.ts # batch lookup saved codes
 │   │   │   └── stats/route.ts     # aggregate stats RPC
 │   │   ├── error.tsx / global-error.tsx / not-found.tsx
-│   ├── components/                # Header, Hero, DailyAyah, KeyGrid, KeyCard, StatusBadge,
-│   │                              # Tooltip, Submit/Info/Report modals, FeedbackDock,
-│   │                              # ThemeToggle, PWAInstallPrompt, NumberCounter, ...
+│   ├── components/                # RootShell, HomeClient, Header, Hero, DailyAyah, KeyGrid,
+│   │                              # KeyCard, StatusBadge, Tooltip, Submit/Info/Report modals,
+│   │                              # FeedbackDock, ThemeToggle, PWAInstallPrompt, NumberCounter
 │   ├── data/                      # ayahs.json (offline fallback), ayahLimits.json
 │   ├── lib/
 │       ├── keyFormat.ts           # NG- format, numeral normalization, smart paste parsing
@@ -188,6 +194,7 @@ nusuk_keys/
 │       ├── i18n.ts                # Language registry, RTL detection, browser detection
 │       ├── translations.ts        # EN / AR / ID / BN dictionaries
 │       ├── analytics.ts           # Typed Vercel Analytics events
+│       ├── seo.ts                 # Locale paths, hreflang cluster, per-language metadata
 │       ├── shareSite.ts           # Web Share API + clipboard fallback
 │       ├── usedKeys.ts            # Local "used" history
 │       ├── audio.ts               # Procedural Web Audio sounds

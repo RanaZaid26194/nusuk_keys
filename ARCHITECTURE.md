@@ -214,13 +214,16 @@ The `/api/keys?tab=verified` endpoint applies the same function server-side over
 
 ---
 
-## 7. 🌍 Internationalization & Typography
+## 7. 🌍 Internationalization, Localized Routes & Typography
 
 - Languages: `en`, `ar` (RTL), `id`, `bn` — registry in `src/lib/i18n.ts`, dictionaries in `src/lib/translations.ts` (typed against the English shape, so a missing translation is a compile error).
-- First visit uses `detectBrowserLanguage()` (`navigator.languages`, with legacy Android `in` treated as Indonesian). Selection persists in `localStorage`; `?lang=` is supported for deep links, sharing, and `hreflang` alternates.
+- **Routing**: `src/app/[lang]/layout.tsx` is the app's root layout. `generateStaticParams()` + `dynamicParams = false` produce fully static HTML for `/en`, `/ar`, `/id`, `/bn` at build time (verified in `next build`: all four are SSG). Each page's `<html lang dir>` is emitted server-side, so Arabic is RTL from first paint.
+- **Redirects** (`next.config.mjs`): `/` → `308 /en`; legacy `/?lang=ar|id|bn` → `308 /ar|/id|/bn`. Unknown single-segment paths 404 via `[lang]/not-found.tsx`.
+- **Metadata** (`src/lib/seo.ts`): `getLocaleMetadata()` composes localized title/description from `translations[lang].meta`, canonical path, the full `hreflang` cluster (en, ar, id, bn, x-default), OpenGraph `locale`/`alternateLocale`, and the shared OG/Twitter image. Sitemap lists all four URLs with the same cluster.
+- **Switching language** stays instant: `HomeClient` swaps the dictionary in state (same-direction instant, 120 ms crossfade across LTR/RTL) and calls `history.replaceState()` to update the address bar to the locale route — no navigation, no state reset. The served document keeps its original root layout until a reload, but `documentElement.lang/dir` are updated immediately.
+- **Entry behavior**: the `/en` page forwards a returning visitor (stored preference) or a first-time visitor whose browser language is non-English to their locale route; crawlers see the full English page and the hreflang cluster instead of being redirected.
 - Arabic flips document direction and mirrored layout details; Bengali and Arabic each get a dedicated font class.
-- Fonts are self-hosted at build time via `next/font/google`: Inter (Latin), Amiri (Arabic), Noto Sans Bengali. Nasta'liq (`/fonts/NotoNastaliqUrdu.woff2`) is preloaded for Quran/Hadith text with generous line height to avoid clipping diacritics.
-- Layout metadata exposes canonical + `hreflang` alternates for all four languages; JSON-LD `WebSite.inLanguage` matches.
+- Fonts are self-hosted at build time via `next/font/google` in `RootShell`: Inter (Latin), Amiri (Arabic), Noto Sans Bengali. Nasta'liq (`/fonts/NotoNastaliqUrdu.woff2`) is preloaded for Quran/Hadith text with generous line height to avoid clipping diacritics.
 
 ---
 
@@ -244,7 +247,7 @@ The `/api/keys?tab=verified` endpoint applies the same function server-side over
 - **Metadata** (`src/app/layout.tsx`): bilingual titles/descriptions, 4-language `hreflang`, Google verification, Apple web-app tags.
 - **JSON-LD**: `WebApplication`, `WebSite` (inLanguage), and a `FAQPage` that mirrors the visible FAQ accordion in `SeoGuide.tsx` — visible content and structured data stay in sync.
 - **`robots.ts`**: allows all crawlers on public pages, disallows `/api/`, and explicitly allows GPTBot, Claude, Perplexity, Google-Extended, etc., to public pages plus `llms.txt`/`llms-full.txt`.
-- **`sitemap.ts`**: root URL (hourly, with language alternates) + `llms.txt`.
+- **`sitemap.ts`**: all four locale URLs (hourly) with the full `hreflang` cluster + `llms.txt`.
 - **PWA** (`src/app/manifest.ts` → `/manifest.webmanifest`): standalone display, maskable 192/512 icons, theme/background `#09090b`.
 - **Theme boot**: an inline head script applies the stored light/dark class before first paint to prevent a flash.
 - **Static robots.txt note**: `public/robots.txt` and `public/manifest.json` also exist as static artifacts; the App Router generators are authoritative.
@@ -300,7 +303,8 @@ This keeps local UI development and previews fully functional without touching p
 
 - **Pagination caps are a product decision**, not a bug: browse is limited to 504 reachable keys per tab/sort and search to 120 per query to make bulk scraping impractical. Growing the catalog does not require raising these; the API returns `capped: true` so the UI can explain the boundary.
 - **Rate limiting is per IP and per instance** unless Upstash is configured. On serverless it is a best-effort spam brake, not a hard quota.
-- **Single HTML document + `?lang=`** for localization: languages are switched client-side. Per-locale static routes (e.g. `/id`, `/bn`) would improve search indexing and are a logical future enhancement; `hreflang` alternates already declare the languages.
+- **Entry redirects are two hops for some users**: `/` → `308 /en`, then a non-English visitor may be forwarded once more client-side to their locale route. This keeps crawlers on static, hreflang-linked pages while preserving locale UX; if SEO audits ever flag the client hop, drop the forwarding and rely on the visible switcher.
+- **`?lang=` is deprecated**: old links still work via 308 redirects, but new links and QR codes should use the locale paths (`/en`, `/ar`, `/id`, `/bn`).
 - **Copy counts are approximated** client-side (24 h cooldown per key per device) — the database increments are atomic, but there is intentionally no server-side dedupe of anonymous users.
 - **Vote uniqueness is device-local** (`nusuk_user_votes_v1`), matching an anonymous, login-free product. Server-side vote dedupe would require identity or a trusted signal.
 - **The docs and the code can still drift**; when in doubt, read `src/proxy.ts`, `src/app/api/*`, and `src/lib/keyStatus.ts` — they are the normative sources.
