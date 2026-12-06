@@ -29,58 +29,6 @@ export const SeoGuide: React.FC<SeoGuideProps> = ({ lang }) => {
       aria-label={g.sectionAria}
       className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 mt-6 border-t border-zinc-200/60 dark:border-zinc-800/60"
     >
-      {/* Semantic H2 Heading */}
-      <div className="text-center max-w-3xl mx-auto mb-10">
-        <div className={`inline-flex items-center px-3.5 py-1 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-xs font-semibold tracking-wider mb-3 border border-emerald-500/20 ${lang === "en" || lang === "id" ? "uppercase" : langFont}`}>
-          <span>{g.badge}</span>
-        </div>
-        <h2 className={`text-2xl sm:text-3xl font-extrabold text-zinc-900 dark:text-white tracking-tight ${langFont}`}>
-          {g.title}
-        </h2>
-        <p className={`mt-2 text-sm sm:text-base text-zinc-600 dark:text-zinc-400 leading-relaxed ${langFont}`}>
-          {g.subtitle}
-        </p>
-      </div>
-
-      {/* 3 Step Pillar Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-5 mb-10">
-        <article className="p-5 rounded-2xl bg-white dark:bg-zinc-900/60 border border-zinc-200/80 dark:border-zinc-800/80 shadow-sm transition-all hover:border-emerald-500/40">
-          <div className="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center font-bold text-base mb-4 border border-emerald-500/20">
-            1
-          </div>
-          <h3 className={`text-base font-bold text-zinc-900 dark:text-zinc-100 mb-2 ${langFont}`}>
-            {g.steps[0].title}
-          </h3>
-          <p className={`text-xs sm:text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed ${langFont}`}>
-            {g.steps[0].desc}
-          </p>
-        </article>
-
-        <article className="p-5 rounded-2xl bg-white dark:bg-zinc-900/60 border border-zinc-200/80 dark:border-zinc-800/80 shadow-sm transition-all hover:border-emerald-500/40">
-          <div className="w-10 h-10 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center font-bold text-base mb-4 border border-amber-500/20">
-            2
-          </div>
-          <h3 className={`text-base font-bold text-zinc-900 dark:text-zinc-100 mb-2 ${langFont}`}>
-            {g.steps[1].title}
-          </h3>
-          <p className={`text-xs sm:text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed ${langFont}`}>
-            {g.steps[1].desc}
-          </p>
-        </article>
-
-        <article className="p-5 rounded-2xl bg-white dark:bg-zinc-900/60 border border-zinc-200/80 dark:border-zinc-800/80 shadow-sm transition-all hover:border-emerald-500/40">
-          <div className="w-10 h-10 rounded-xl bg-teal-500/10 text-teal-600 dark:text-teal-400 flex items-center justify-center font-bold text-base mb-4 border border-teal-500/20">
-            3
-          </div>
-          <h3 className={`text-base font-bold text-zinc-900 dark:text-zinc-100 mb-2 ${langFont}`}>
-            {g.steps[2].title}
-          </h3>
-          <p className={`text-xs sm:text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed ${langFont}`}>
-            {g.steps[2].desc}
-          </p>
-        </article>
-      </div>
-
       {/* Accordion FAQ for Structured Data matching */}
       <div className="max-w-3xl mx-auto">
         <h3 className={`text-lg sm:text-xl font-bold text-zinc-900 dark:text-zinc-100 mb-4 flex items-center gap-2 ${langFont}`}>
