@@ -217,23 +217,6 @@ const en = {
   },
   seoGuide: {
     sectionAria: "Nusuk Challenge Keys Guide & FAQs",
-    badge: "Official Challenge Guide",
-    title: "About Nusuk Challenge Referral Keys",
-    subtitle: "Your complete guide to discovering, redeeming, and sharing active referral keys for the Saudi Nusuk Free Umrah Challenge & daily draws.",
-    steps: [
-      {
-        title: "1-Tap Instant Copy",
-        desc: "Browse 15,000+ active keys synced real-time from our database. Upvoted by real pilgrims for 100% verification.",
-      },
-      {
-        title: "Launch Official Nusuk App",
-        desc: "Use the direct deep-link button to open services.nusuk.sa or the mobile app straight to the challenge redemption tab.",
-      },
-      {
-        title: "Mutual Referral Rewards",
-        desc: "Whenever another pilgrim uses your shared key, both of you earn extra challenge attempts, doubling your winning chances.",
-      },
-    ],
     faqHeading: "Frequently Asked Questions",
     faqs: [
       {
@@ -491,23 +474,6 @@ const ar: TranslationShape = {
   },
   seoGuide: {
     sectionAria: "دليل ومعلومات مفاتيح نسك",
-    badge: "دليل المسابقة الشامل",
-    title: "دليل مفاتيح ورموز تحدي نسك للعمرة",
-    subtitle: "دليلك الشامل لمعرفة طريقة الحصول على مفاتيح تطبيق نسك اليومية مجاناً وكيفية استبدالها للفوز برحلات العمرة وزيارة المسجد الحرام.",
-    steps: [
-      {
-        title: "نسخ الرمز بضغطة واحدة",
-        desc: "تصفح أكثر من 15,000 رمز نشط من قاعدة البيانات الحية. يتم التحقق من الرموز باستمرار لضمان عملها بنسبة 100%.",
-      },
-      {
-        title: "الفتح في تطبيق نسك",
-        desc: "اضغط على زر 'فتح في نسك' للانتقال مباشرة إلى صفحة التحدي داخل التطبيق الرسمي وتفعيل الرمز فوراً.",
-      },
-      {
-        title: "مشاركة الرمز كصدقة جارية",
-        desc: "شارك رمزك مع إخوانك المعتمرين. عندما يستخدم شخص آخر رمزك، يحصل كلاكما على مفاتيح إضافية وفرص فوز مضاعفة.",
-      },
-    ],
     faqHeading: "الأسئلة الشائعة حول مفاتيح نسك",
     faqs: [
       {
@@ -763,23 +729,6 @@ const id: TranslationShape = {
   },
   seoGuide: {
     sectionAria: "Panduan & Tanya Jawab Kunci Tantangan Nusuk",
-    badge: "Panduan Resmi Tantangan",
-    title: "Tentang Kode Referral Tantangan Nusuk",
-    subtitle: "Panduan lengkap menemukan, menukarkan, dan membagikan kode referral aktif untuk Tantangan Umrah Gratis Nusuk & undian harian.",
-    steps: [
-      {
-        title: "Salin Instan 1 Ketukan",
-        desc: "Telusuri 15.000+ kunci aktif yang tersinkronisasi waktu nyata dari database. Diverifikasi langsung oleh sesama jemaah.",
-      },
-      {
-        title: "Buka Aplikasi Resmi Nusuk",
-        desc: "Gunakan tombol tautan langsung untuk membuka services.nusuk.sa atau aplikasi seluler tepat ke halaman penukaran tantangan.",
-      },
-      {
-        title: "Hadiah Referral Timbal Balik",
-        desc: "Saat jemaah lain memakai kode yang Anda bagikan, kalian berdua sama-sama mendapat kunci tambahan untuk memperbesar peluang menang.",
-      },
-    ],
     faqHeading: "Pertanyaan yang Sering Diajukan",
     faqs: [
       {
@@ -1035,23 +984,6 @@ const bn: TranslationShape = {
   },
   seoGuide: {
     sectionAria: "নুসুক চ্যালেঞ্জ কী নির্দেশিকা ও প্রশ্নোত্তর",
-    badge: "অফিসিয়াল চ্যালেঞ্জ গাইড",
-    title: "নুসুক চ্যালেঞ্জ রেফারেল কী সম্পর্কে",
-    subtitle: "সৌদি নুসুক ফ্রি ওমরাহ চ্যালেঞ্জ ও দৈনিক ড্র-এর সক্রিয় রেফারেল কী খুঁজে পাওয়া, ব্যবহার ও শেয়ার করার সম্পূর্ণ নির্দেশিকা।",
-    steps: [
-      {
-        title: "১-ট্যাপে তাৎক্ষণিক কপি",
-        desc: "ডেটাবেস থেকে রিয়েল-টাইমে সিঙ্ক হওয়া ১৫,০০০+ সক্রিয় কী ব্রাউজ করুন। যাত্রীদের ভোটের মাধ্যমে ১০০% যাচাইকৃত।",
-      },
-      {
-        title: "অফিসিয়াল নুসুক অ্যাপ খুলুন",
-        desc: "সরাসরি ডিপ-লিংক বোতামে ট্যাপ করে services.nusuk.sa বা মোবাইল অ্যাপের চ্যালেঞ্জ রিডেম্পশন পেজে যান।",
-      },
-      {
-        title: "পারস্পরিক রেফারেল পুরস্কার",
-        desc: "অন্য কোনো যাত্রী আপনার শেয়ার করা কী ব্যবহার করলে আপনারা দুজনেই অতিরিক্ত চ্যালেঞ্জ এন্ট্রি ও জেতার সুযোগ পান।",
-      },
-    ],
     faqHeading: "সচরাচর জিজ্ঞাসিত প্রশ্নাবলি",
     faqs: [
       {
