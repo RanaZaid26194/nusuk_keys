@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { ChevronDown, HelpCircle, Sparkles } from "lucide-react";
+import { ChevronDown, HelpCircle } from "lucide-react";
 import { Language } from "@/lib/types";
 import { translations } from "@/lib/translations";
 import { getLangFontClass } from "@/lib/i18n";
@@ -31,8 +31,7 @@ export const SeoGuide: React.FC<SeoGuideProps> = ({ lang }) => {
     >
       {/* Semantic H2 Heading */}
       <div className="text-center max-w-3xl mx-auto mb-10">
-        <div className={`inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-xs font-semibold tracking-wider mb-3 border border-emerald-500/20 ${lang === "en" || lang === "id" ? "uppercase" : langFont}`}>
-          <Sparkles className="w-3.5 h-3.5" />
+        <div className={`inline-flex items-center px-3.5 py-1 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-xs font-semibold tracking-wider mb-3 border border-emerald-500/20 ${lang === "en" || lang === "id" ? "uppercase" : langFont}`}>
           <span>{g.badge}</span>
         </div>
         <h2 className={`text-2xl sm:text-3xl font-extrabold text-zinc-900 dark:text-white tracking-tight ${langFont}`}>
