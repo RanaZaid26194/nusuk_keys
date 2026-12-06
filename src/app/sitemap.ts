@@ -1,27 +1,22 @@
 import { MetadataRoute } from 'next';
+import { LOCALES, LOCALE_PATHS, SITE_URL, languageAlternates } from '@/lib/seo';
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const baseUrl = 'https://keys-nusuk.vercel.app';
   const lastModified = new Date();
+  const languages = Object.fromEntries(
+    Object.entries(languageAlternates()).map(([key, path]) => [key, `${SITE_URL}${path}`])
+  );
 
   return [
-    {
-      url: `${baseUrl}`,
+    ...LOCALES.map((lang) => ({
+      url: `${SITE_URL}${LOCALE_PATHS[lang]}`,
       lastModified,
-      changeFrequency: 'hourly',
-      priority: 1.0,
-      alternates: {
-        languages: {
-          en: `${baseUrl}?lang=en`,
-          ar: `${baseUrl}?lang=ar`,
-          id: `${baseUrl}?lang=id`,
-          bn: `${baseUrl}?lang=bn`,
-          'x-default': baseUrl,
-        },
-      },
-    },
+      changeFrequency: 'hourly' as const,
+      priority: lang === 'en' ? 1.0 : 0.9,
+      alternates: { languages },
+    })),
     {
-      url: `${baseUrl}/llms.txt`,
+      url: `${SITE_URL}/llms.txt`,
       lastModified,
       changeFrequency: 'weekly',
       priority: 0.5,

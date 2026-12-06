@@ -1,15 +1,14 @@
 import { translations } from "./translations";
 import { copyToClipboard } from "./clipboard";
 import { trackSiteShare } from "./analytics";
+import { LOCALE_PATHS, SITE_URL } from "./seo";
 import type { Language } from "./types";
-
-const BASE_SITE_URL = "https://keys-nusuk.vercel.app";
 
 export type ShareOutcome = "shared" | "copied" | "cancelled" | "failed";
 
 export function getLocalizedShareUrl(lang: Language): string
 {
-  return lang === "en" ? BASE_SITE_URL : `${BASE_SITE_URL}/?lang=${lang}`;
+  return `${SITE_URL}${LOCALE_PATHS[lang]}`;
 }
 
 export async function shareNusukSite(
