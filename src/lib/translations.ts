@@ -3,6 +3,10 @@ import type { Language } from "./types";
 const en = {
   siteTitle: "Nusuk Keys",
   siteSubtitle: "Nusuk Challenge Keys Directory",
+  meta: {
+    title: "Nusuk Keys — 15,000+ Active Umrah Challenge Referral Keys (NG-…)",
+    description: "Discover & share 15,000+ active Nusuk Umrah Challenge referral keys (NG-...). Community-verified directory with 1-tap copy & instant Nusuk app launch.",
+  },
   heroHeading: "Discover & Share Nusuk Challenge Keys",
   heroHeadingPrefix: "Discover & Share",
   heroHeadingHighlight: "Nusuk Challenge Keys",
@@ -260,6 +264,10 @@ export type TranslationShape = typeof en;
 const ar: TranslationShape = {
   siteTitle: "مفاتيح نسك",
   siteSubtitle: "دليل مفاتيح ورموز تحدي نسك",
+  meta: {
+    title: "مفاتيح نسك — رموز نسك وأكواد تحدي العمرة المجانية (NG-…)",
+    description: "دليل مجتمعي لأكثر من 15,000 رمز إحالة نشط لتحدي العمرة المجانية في تطبيق نسك الرسمي. انسخ الرمز بضغطة واحدة وافتح التطبيق مباشرة.",
+  },
   heroHeading: "شارك واستكشف مفاتيح تحدي تطبيق نسك",
   heroHeadingPrefix: "استكشف وشارك",
   heroHeadingHighlight: "مفاتيح تحدي نسك",
@@ -515,6 +523,10 @@ const ar: TranslationShape = {
 const id: TranslationShape = {
   siteTitle: "Nusuk Keys",
   siteSubtitle: "Direktori Kunci Tantangan Nusuk",
+  meta: {
+    title: "Kode Referral Nusuk — Kunci Tantangan Nusuk Gratis & Terverifikasi",
+    description: "Direktori lebih dari 15.000 kode referral NG- untuk Tantangan Umrah Gratis Nusuk. Salin dengan 1 ketuk, buka aplikasi Nusuk, dan klaim kunci harianmu.",
+  },
   heroHeading: "Temukan & Bagikan Kunci Tantangan Nusuk",
   heroHeadingPrefix: "Temukan & Bagikan",
   heroHeadingHighlight: "Kunci Tantangan Nusuk",
@@ -770,6 +782,10 @@ const id: TranslationShape = {
 const bn: TranslationShape = {
   siteTitle: "নুসুক কীজ",
   siteSubtitle: "নুসুক চ্যালেঞ্জ কী ডিরেক্টরি",
+  meta: {
+    title: "নুসুক চ্যালেঞ্জ কী — ফ্রি ওমরাহ চ্যালেঞ্জ রেফারেল কোড (NG-…)",
+    description: "নুসুক অ্যাপের ফ্রি ওমরাহ চ্যালেঞ্জের জন্য ১৫,০০০+ সক্রিয় NG- রেফারেল কী-এর কমিউনিটি ডিরেক্টরি। এক ট্যাপে কপি করুন ও সরাসরি অ্যাপে খুলুন।",
+  },
   heroHeading: "নুসুক চ্যালেঞ্জ কী খুঁজুন ও শেয়ার করুন",
   heroHeadingPrefix: "খুঁজুন ও শেয়ার করুন",
   heroHeadingHighlight: "নুসুক চ্যালেঞ্জ কী",

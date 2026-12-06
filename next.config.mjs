@@ -3,6 +3,20 @@ const nextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
   compress: true,
+  async redirects() {
+    // Legacy ?lang= links (shared before localized routes existed) and the bare root.
+    const legacyLocaleRedirects = ["ar", "id", "bn"].map((locale) => ({
+      source: '/',
+      has: [{ type: 'query', key: 'lang', value: locale }],
+      destination: `/${locale}`,
+      permanent: true,
+    }));
+
+    return [
+      ...legacyLocaleRedirects,
+      { source: '/', destination: '/en', permanent: true },
+    ];
+  },
   async headers() {
     return [
       {

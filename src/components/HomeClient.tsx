@@ -22,6 +22,7 @@ import { loadUsedKeys, markUsed, unmarkUsed, clearUsedKeys, normalizeCode, STORA
 import { isValidKey, normalizeNumerals } from "@/lib/keyFormat";
 import { translations } from "@/lib/translations";
 import { isValidLanguage, isRtlLanguage, getLangFontClass, detectBrowserLanguage } from "@/lib/i18n";
+import { pathForLanguage } from "@/lib/seo";
 import { trackKeyCopy, trackKeyVote, trackKeySubmit, trackLanguageSwitch } from "@/lib/analytics";
 import { playHapticSound } from "@/lib/audio";
 import { safeGet, safeSet, safeRemove } from "@/lib/safeStorage";
@@ -60,9 +61,9 @@ const dedupeById = <T extends { id: string }>(list: T[]): T[] =>
   return result;
 };
 
-export default function Home()
+export default function HomeClient({ initialLang }: { initialLang: Language })
 {
-  const [lang, setLang] = useState<Language>("en");
+  const [lang, setLang] = useState<Language>(initialLang);
   const [keys, setKeys] = useState<ChallengeKey[]>([]);
   const [usedKeysList, setUsedKeysList] = useState<ChallengeKey[]>([]);
   const [serverStats, setServerStats] = useState<Stats | null>(null);
@@ -666,20 +667,35 @@ export default function Home()
       catch {}
     }
 
+    // URL locale wins. The /en page may forward a returning visitor (stored choice)
+    // or a first-time visitor (browser language) to their localized route.
     const urlLangRaw = typeof window !== "undefined"
       ? new URLSearchParams(window.location.search).get("lang")?.toLowerCase()
       : null;
-    const savedLang = safeGet(LOCAL_STORAGE_LANG);
-    const initialLang: Language = isValidLanguage(urlLangRaw)
-      ? urlLangRaw
-      : isValidLanguage(savedLang)
-        ? savedLang
-        : detectBrowserLanguage();
 
-    if (isValidLanguage(urlLangRaw))
+    if (isValidLanguage(urlLangRaw) && urlLangRaw !== initialLang)
+    {
+      safeSet(LOCAL_STORAGE_LANG, urlLangRaw);
+      window.location.replace(pathForLanguage(urlLangRaw));
+      return;
+    }
+
+    if (initialLang === "en")
+    {
+      const savedLang = safeGet(LOCAL_STORAGE_LANG);
+      const preferred = isValidLanguage(savedLang) ? savedLang : detectBrowserLanguage();
+      if (preferred !== "en")
+      {
+        safeSet(LOCAL_STORAGE_LANG, preferred);
+        window.location.replace(pathForLanguage(preferred));
+        return;
+      }
+    }
+    else
+    {
       safeSet(LOCAL_STORAGE_LANG, initialLang);
+    }
 
-    setLang(initialLang);
     document.documentElement.setAttribute("dir", isRtlLanguage(initialLang) ? "rtl" : "ltr");
     document.documentElement.setAttribute("lang", initialLang);
 
@@ -700,7 +716,16 @@ export default function Home()
       }
     }
     catch {}
-  }, [getUserVotes]);
+  }, [getUserVotes, initialLang]);
+
+  // Keep the address bar/share link on the active locale route without a navigation
+  const syncLocaleToUrl = useCallback((next: Language) =>
+  {
+    if (typeof window === "undefined")
+      return;
+    window.history.replaceState(null, "", pathForLanguage(next));
+    document.title = translations[next].meta.title;
+  }, []);
 
   // Instant swap for same-direction switches (EN/ID/BN), 120ms crossfade only across LTR <-> RTL
   const handleLanguageChange = (newLang: Language) =>
@@ -727,6 +752,7 @@ export default function Home()
         document.documentElement.setAttribute("dir", isRtlLanguage(newLang) ? "rtl" : "ltr");
         document.documentElement.setAttribute("lang", newLang);
       }
+      syncLocaleToUrl(newLang);
       return;
     }
 
@@ -742,6 +768,7 @@ export default function Home()
           document.documentElement.setAttribute("dir", isRtlLanguage(newLang) ? "rtl" : "ltr");
           document.documentElement.setAttribute("lang", newLang);
         }
+        syncLocaleToUrl(newLang);
       }
       finally
       {
