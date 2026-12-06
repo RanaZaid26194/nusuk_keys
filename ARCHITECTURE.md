@@ -1,160 +1,306 @@
 # 🏛️ Nusuk Keys Architecture & Engineering Deep Dive
 
-This document details the architectural decisions, data pipeline, performance strategies, and user interface paradigms implemented in **Nusuk Keys (مفاتيح نسك)**.
+This document describes how **Nusuk Keys (مفاتيح نسك)** is actually built: the request path, API surface, caching, security layers, database hardening, i18n, and the known deliberate limits. Every statement here maps to code in this repository — if the two ever disagree, the code wins.
 
 ---
 
-## 1. ⚡ 4-Stage Progressive Hydration Pipeline
-
-Fetching 6,000+ records over a standard HTTP connection can result in a slow Time to Interactive (TTI) or an uncomfortable blank loading screen if attempted in a single blocking payload. 
-
-To solve this, Nusuk Keys implements an adaptive **4-stage progressive hydration pipeline** in `src/app/page.tsx`:
+## 1. 🗺️ System Topology
 
 ```mermaid
-sequenceDiagram
-    autonumber
-    actor User as Pilgrim / User
-    participant Browser as React Client
-    participant LS as LocalStorage (SWR)
-    participant PostgREST as Supabase API
-    participant DB as Postgres Table
-
-    User->>Browser: Opens keys-nusuk.vercel.app
-    Browser->>LS: Check nusuk_keys_cache_v2
-    alt Cache Present (< 1hr)
-        LS-->>Browser: Return cached keys
-        Browser-->>User: 0ms Instant UI Paint
-    else Cache Empty
-        Browser-->>User: Render Glass Skeleton Shimmer
+flowchart LR
+    subgraph Browser
+        UI[page.tsx UI]
+        LS[(localStorage)]
     end
 
-    Note over Browser,PostgREST: Stage 1 (<100ms)
-    Browser->>PostgREST: GET /challenge_keys (range: 0-499)
-    PostgREST->>DB: SELECT * ORDER BY upvotes DESC LIMIT 500
-    DB-->>PostgREST: 500 Keys
-    PostgREST-->>Browser: First 500 Keys payload
-    Browser-->>User: Shimmer disappears, First 500 keys rendered
+    subgraph Vercel
+        EDGE[Edge Network]
+        MW[src/proxy.ts<br/>middleware on /api/*]
+        RT[Route Handlers<br/>/api/*]
+        SSR[SSR + static assets]
+    end
 
-    Note over Browser,PostgREST: Stage 2 (Background Sync)
-    Browser->>PostgREST: GET /challenge_keys (range: 500-999)
-    DB-->>Browser: Next 500 Keys (Total: 1,000)
-    Browser-->>User: Counter rolls to 1,000 smoothly
+    subgraph Supabase
+        PG[(PostgreSQL<br/>challenge_keys)]
+        RPC[SECURITY DEFINER RPCs]
+    end
 
-    Note over Browser,PostgREST: Stage 3 (Background Sync)
-    Browser->>PostgREST: GET /challenge_keys (range: 1000-1499)
-    DB-->>Browser: Next 500 Keys (Total: 1,500)
-    Browser-->>User: Counter rolls to 1,500 smoothly
-
-    Note over Browser,PostgREST: Stage 4 (Parallel Streaming Batches)
-    Browser->>PostgREST: GET /challenge_keys (parallel 1,000-key chunks to end)
-    DB-->>Browser: All remaining keys (Total: ~5,996+)
-    Browser->>LS: Save fresh full set to nusuk_keys_cache_v2
-    Browser-->>User: Counter rolls to final count (5,996+)
+    UI -->|same-origin fetch| EDGE
+    EDGE --> MW
+    MW --> RT
+    RT -->|service-role client| PG
+    RT -->|CALL| RPC
+    RPC --> PG
+    Browser --> SSR
+    UI <--> LS
 ```
 
-### Key Performance Benefits:
-1. **First Contentful Paint (FCP)**: Delivered in **<100ms** because Stage 1 requests only 500 rows.
-2. **Zero Layout Shift (CLS = 0)**: The container layout and skeleton dimensions precisely match loaded cards.
-3. **Deterministic Pagination**: Compound ordering by `created_at DESC, id ASC` prevents row duplication or skipping during progressive queries.
-4. **Adaptive Ghost Key Pruning**: When hydration reaches completion (`deduped incoming >= server count`), deleted/deactivated keys are purged from state and cache. Locally added keys (`locallyAddedRef`, 10-minute TTL) and in-flight actions (`pendingIdsRef`, 15s TTL) are strictly protected.
-5. **Optimistic Updates**: The animated rolling counter (`NumberCounter.tsx`) handles increments smoothly without freezing frame rates.
+Key properties:
+
+- **No direct database access from the browser.** `src/lib/supabase.ts` is legacy and unused; all data goes through `/api/*`.
+- The server client (`src/lib/supabaseServer.ts`) prefers `SUPABASE_SERVICE_ROLE_KEY` (or `SUPABASE_SECRET_KEY`) and only falls back to an anon key during rollout. After the proxy lockdown migration, the anon key cannot read the table at all.
+- The column whitelist `PUBLIC_KEY_COLUMNS` is the only shape of key data that leaves the server.
 
 ---
 
-## 2. 💾 Local-First SWR Caching
+## 2. 📄 List Fetching: Offset Pagination with Hard Caps
 
-When a user revisits the site, waiting even 100ms is unnecessary. We utilize a Stale-While-Revalidate (SWR) pattern via `localStorage`:
-- **Cache Key**: `nusuk_keys_cache_v2`
-- **Time-to-Live (TTL)**: 3,600,000 ms (1 hour)
-- **Lifecycle**:
-  1. On mount, if valid cache exists, hydrate memory immediately (0ms).
-  2. Silently execute Stage 1 to check for freshly added keys.
-  3. Seamlessly reconcile any new submissions at the head of the list.
+`GET /api/keys` is the only way the directory loads data. The client (`src/app/page.tsx`) requests pages of **24** with `offset`/`limit` and receives:
 
----
-
-## 3. 🎨 Minimalist Glassmorphic Design System
-
-The visual language adheres to modern dark-mode aesthetic principles:
-- **Surface Hierarchy**:
-  - Background: Ultra-deep zinc `#09090b`.
-  - Glass Containers: Semi-transparent zinc `rgba(24, 24, 27, 0.6)` with backdrop blur `backdrop-blur-xl` and 1px border `border-zinc-800/80`.
-  - Active Accents: Emerald Green (`#10b981`) for verification, warm Amber (`#f59e0b`) for sacred texts.
-- **Spring Physics**:
-  - Implemented using `framer-motion` spring dynamics:
-    `{ type: "spring", stiffness: 400, damping: 30 }`
-- **Procedural Haptic Audio**:
-  - Instead of shipping heavy `.mp3` audio files, `src/lib/audio.ts` uses the browser's native **Web Audio API** to synthesize click and success sound waves on the fly:
-    - *Click*: 800Hz triangle oscillator decaying in 40ms.
-    - *Success*: Arpeggiated dual-frequency chime (523Hz + 659Hz) decaying with sweet resonance.
-
----
-
-## 4. 🕌 Bilingual Typography & RTL Layouts
-
-Arabic is a first-class citizen in Nusuk Keys:
-- **Font Stack**:
-  - English: `Inter`, system sans-serif.
-  - Arabic Standard: `Amiri`, Cairo, system Arabic.
-  - Sacred Quran/Hadith: Handcrafted **Nasta'liq** font family (`font-nastaliq`, `Noto Nastaliq Urdu`, `Jameel Noori Nastaleeq`) with generous vertical line height (`leading-[2.8] - leading-[3]`) to avoid clipping diacritics (tashkeel).
-- **RTL Mirroring**:
-  - Bidirectional search bar layouts.
-  - Modal close buttons dynamically placed on the left (`left-5`) in RTL mode to prevent collision with top-right icons.
-  - Mirrored badges and card alignments.
-
----
-
-## 5. 🛡️ Client & Server Security Architecture
-
-```
-[User Input: NG-XXXX]
-        │
-        ▼
-[1. Client Sanitizer] ──> Auto-uppercase, strip characters not in [A-Z0-9_-]
-        │
-        ▼
-[2. Regex Guard] ───────> Matches ^NG-[A-Za-z0-9_-]+$ (Length 5 - 50)
-        │
-        ▼
-[3. Rate Limiter] ──────> Token Bucket: Max 1 key / 15 seconds per client
-        │
-        ▼
-[4. Uniqueness Check] ──> PostgREST query: SELECT id FROM challenge_keys WHERE code = $1
-        │                  └── If exists: Shake error animation, reject submission
-        ▼
-[5. PostgREST INSERT] ──> Protected by Postgres Row Level Security (RLS)
-        │
-        ▼
-[6. Database Commit] ───> Code stored, broadcasted via Supabase Realtime
-
-[Counter Mutations: Votes & Copies]
-        │
-        ▼
-[Direct UPDATE Revoked] ─> anon & authenticated cannot directly UPDATE table
-        │
-        ▼
-[SECURITY DEFINER RPC] ─> Atomic mutation via cast_vote(p_key_id, p_type) & increment_copy(p_key_id)
+```json
+{
+  "configured": true,
+  "items": [ ... ],
+  "totalCount": 15000,
+  "hasMore": true,
+  "capped": false,
+  "nextOffset": 48
+}
 ```
 
+### Sorting & filters
+
+| Parameter | Accepted values | Default |
+| --- | --- | --- |
+| `tab` | `all`, `verified`, `popular`, `latest` | `latest` (`used` is client-only) |
+| `sort` | `newest`, `copies`, `rating` | `copies` for `popular`, otherwise `newest` |
+| `q` | Sanitized alphanumerics + hyphen, max 24 chars | — |
+| `limit` | 1–24 (server-clamped) | 24 |
+| `offset` | ≥ 0 | 0 |
+
+Stable compound ordering is used everywhere (`created_at DESC, id ASC`, plus sort-specific columns) so paging never duplicates or skips rows. Partial composite indexes back the `copies`, `rating`, and verified-pool queries (`supabase_proxy_lockdown.sql`).
+
+### Anti-enumeration caps
+
+| Case | Max offset | Max rows reachable | Index/scan bound |
+| --- | --- | --- | --- |
+| Browse (any tab/sort) | 480 | 504 per query combination | Implicit page cap |
+| Search (`q` present) | 96 | 120 per query | Implicit page cap |
+| Verified tab candidate pool | — | 1,000 scanned, then classified | `idx_challenge_keys_active_verified_pool` |
+
+When a request exceeds a cap, the API returns `200` with `capped: true` and an empty page. The client shows an explanatory state instead of silently looping.
+
+### Search sanitization
+
+`normalizeNumerals()` converts Arabic-Indic/Persian digits, then everything except `[A-Za-z0-9-]` is stripped, the input is truncated to 24 characters, and bare `N` / `NG` / `NG-` prefixes are treated as empty browse so `?q=NG-` cannot be used to enumerate the catalog.
+
+### Cache headers
+
+| Endpoint | `Cache-Control` |
+| --- | --- |
+| `/api/keys` (browse) | `public, s-maxage=10, stale-while-revalidate=20` |
+| `/api/keys` (search) | `public, s-maxage=5, stale-while-revalidate=15` |
+| `/api/stats` | `public, s-maxage=15, stale-while-revalidate=30` |
+| Mutations & errors | `no-store` |
+
 ---
 
-## 6. 📱 PWA & SEO Specifications
+## 3. 🛡️ Security Layers
 
-- **Manifest**: Located at `src/app/manifest.ts`, configuring `display: standalone`, `theme_color: #09090b`, and `background_color: #09090b`.
-- **Search Console**: Verified using `googlea2294fd447f1f41b.html`.
-- **Robots & Sitemap**: Dynamically generated at `/robots.txt` and `/sitemap.xml`.
-- **AI Agent Context**: Provided at `/llms.txt` for clean consumption by LLMs and web agents.
-- **Social Metadata**: 1200×630 custom-crafted OpenGraph and Twitter cards rendered at `https://keys-nusuk.vercel.app/og-image.png`.
+```
+Browser request
+      │
+      ▼
+[1] Edge middleware (src/proxy.ts, /api/:path* only)
+      ├─ method allowlist (GET/HEAD/POST/OPTIONS)
+      ├─ scraper User-Agent regex → 403
+      ├─ HeadlessChrome UA unless Sec-Fetch-Site: same-origin → 403
+      ├─ Sec-Fetch-Site: cross-site → 403
+      ├─ POST Origin must match request host → 403
+      └─ per-IP sliding-window rate limit → 429 + Retry-After
+      │
+      ▼
+[2] Route handler validation
+      ├─ JSON parse guards
+      ├─ UUID regex for keyId endpoints
+      ├─ NG- format validation + numeral normalization
+      └─ query clamping, cache-control
+      │
+      ▼
+[3] Database enforcement
+      ├─ RLS enabled; after lockdown: zero policies, zero anon privileges
+      ├─ anon/authenticated UPDATE revoked
+      ├─ CHECK (code ~ '^NG-[A-Za-z0-9]{8}$')
+      └─ counter changes only via SECURITY DEFINER RPCs (service_role only)
+```
+
+### Edge rate limits (per IP, sliding window)
+
+| Bucket | Limit | Window |
+| --- | --- | --- |
+| Key submission (`POST /api/keys`) | 5 | 10 min |
+| Votes (`/api/keys/vote`) | 20 | 1 min |
+| Copies (`/api/keys/copy`) | 35 | 1 min |
+| Saved-code lookup (`/api/keys/used`) | 25 | 1 min |
+| Stats (`/api/stats`) | 30 | 1 min |
+| Other key reads | 30 | 1 min |
+
+The limiter (`src/lib/rateLimit.ts`) uses Upstash Redis via REST pipeline when `UPSTASH_REDIS_REST_URL`/`TOKEN` are set, otherwise an in-process sliding window (max 5,000 buckets, LRU-ish pruning). Redis failures fail open to the memory limiter rather than blocking traffic. Because it is keyed on client IP, it is a spam brake, not a security boundary.
+
+### Client-side brakes
+
+`src/lib/security.ts` adds a second, UX-oriented layer: submissions are limited to 3 per 10 minutes with a 15-second cooldown between attempts; reports have their own limiter. These live in `localStorage` and are trivially bypassable — they exist to stop accidental double-taps and casual spam.
+
+### HTTP security headers
+
+`next.config.mjs` sets CSP (`default-src 'self'`, explicit Vercel Analytics + `api.alquran.cloud` connect-src), `X-Frame-Options: DENY`, `nosniff`, strict referrer policy, HSTS (2 years, preload), and a minimal Permissions-Policy. Fonts under `/fonts/*` are immutable-cached for a year.
 
 ---
 
-## 7. 🏷️ Key Status Classification & Badge System
+## 4. 💾 Client State & Local Caching
 
-To prevent threshold drift between visual cards and list filters, classification logic lives exclusively in `src/lib/keyStatus.ts` (`getKeyStatus`):
+`src/app/page.tsx` is the state hub. Notable behavior:
 
-1. **`expired`**: `downvotes > upvotes + EXPIRED_DOWNVOTE_MARGIN` (`3`)
-2. **`verified`**: `successRate >= VERIFIED_MIN_RATE` (`75%`) and `upvotes >= VERIFIED_MIN_UPVOTES` (`2`)
-3. **`likely`**: `copies_count >= LIKELY_MIN_COPIES` (`10`) and `downvotes <= Math.floor(copies_count * LIKELY_MAX_DOWNVOTE_RATIO)` (`0`)
-4. **`needs`**: fallback state while awaiting community verification
+| Constant | Value | Purpose |
+| --- | --- | --- |
+| `PAGE_SIZE` | 24 | Page size for `/api/keys` |
+| `nusuk_keys_cache_v3` | 1 h freshness | Last list snapshot for instant paint |
+| `nusuk_stats_cache_v1` | shared | Last stats snapshot |
+| `nusuk_copy_counted_v1` | 24 h per key | Copy-count anti-spam cooldown |
+| `PENDING_ACTION_TTL_MS` | 15 s | Protect in-flight votes/copies from refreshes |
+| `LOCAL_KEEP_MS` | 10 min | Keep locally submitted keys visible |
+| `HIDDEN_RELOAD_MIN_MS` | 5 min | Re-fetch after being away this long |
+| `LOAD_KEYS_THROTTLE_MS` | 30 s | Throttle visibility-triggered reloads |
 
-Both `KeyCard` (`StatusBadge.tsx`) and the **Verified Working** tab filter in `src/app/page.tsx` consume `getKeyStatus` directly. All four badge states maintain an identical `24px` (`h-6`) vertical footprint, non-color visual differentiation (fill weight, border style, and Lucide icon geometry), dynamic tooltips interpolating constants from `keyStatus.ts`, and reduced-motion fallbacks.
+Additional localStorage keys: `nusuk_used_keys_v1` (used-key history), `nusuk_user_votes_v1` (vote locking), `nusuk_keys_lang_v1`, `nusuk_theme_mode`, `nusuk_staged_feedback_v1`. All storage access goes through the throwing-safe wrapper `src/lib/safeStorage.ts`.
+
+Merge rules on refresh: incoming rows win, except keys in `pendingIdsRef` (recent local actions) and `locallyAddedRef` (submitted < 10 min ago). Duplicates are removed by id. When a full re-sync succeeds, ghost keys (deleted/deactivated server-side) are pruned while the exceptions above are preserved.
+
+Votes and copies are **optimistic**: the UI updates immediately, fires the API call, and reconciles on response; failures roll back quietly (and in development log to console).
+
+---
+
+## 5. 🔢 Key Format, Validation & Smart Paste
+
+Single source: `src/lib/keyFormat.ts`.
+
+- `KEY_REGEX = /^NG-[A-Za-z0-9]{8}$/` — exactly 8 alphanumeric characters after `NG-`.
+- `normalizeNumerals()` maps `٠-٩` (Arabic-Indic) and `۰-۹` (Persian) to ASCII digits.
+- `sanitizeKeyInput()` handles real-world paste paths:
+  1. Strip zero-width characters and trim.
+  2. Normalize numerals.
+  3. Extract `ng-XXXXXXXX` from URLs or WhatsApp text.
+  4. Extract `?id=NG-…` / `&id=…` deep-link parameters.
+  5. Multi-word/free text without an `NG-` token yields the bare `NG-` prefix — garbage is never converted into a fake key.
+  6. Typing/paste path strips one leading `ng-`, keeps `[A-Za-z0-9]`, caps at 8, preserves case.
+
+Server-side, `POST /api/keys` repeats normalization and `isValidKey()` before a duplicate lookup (`ilike code`) and insert. The database independently enforces the same regex via a `CHECK` constraint, so the two layers cannot diverge.
+
+**Submission flow:**
+
+```
+sanitize → validate → client cooldown check → POST /api/keys
+  → edge UA/origin/rate-limit checks
+  → server normalize + regex validation
+  → duplicate lookup (409 DUPLICATE)
+  → INSERT (upvotes=1, downvotes=0, copies_count=0, is_active=true)
+  → 201 + inserted row → optimistic list head + local keep for 10 min
+```
+
+---
+
+## 6. 🏅 Status Classification
+
+Thresholds in `src/lib/keyStatus.ts` are imported by both `StatusBadge.tsx` and the *Verified* filter, so UI and filtering cannot drift:
+
+| Status | Rule | Constants |
+| --- | --- | --- |
+| `expired` | `downvotes > upvotes + 3` | `EXPIRED_DOWNVOTE_MARGIN` |
+| `verified` | success rate ≥ 75% **and** upvotes ≥ 2 | `VERIFIED_MIN_RATE`, `VERIFIED_MIN_UPVOTES` |
+| `likely` | copies ≥ 10 **and** downvotes ≤ ⌊copies × 0⌋ | `LIKELY_MIN_COPIES`, `LIKELY_MAX_DOWNVOTE_RATIO` |
+| `needs` | fallback (awaiting community signal) | — |
+
+The `/api/keys?tab=verified` endpoint applies the same function server-side over a bounded candidate pool (`upvotes >= 2`, top 1,000), so the tab's pagination and `totalCount` are exact for that pool.
+
+---
+
+## 7. 🌍 Internationalization & Typography
+
+- Languages: `en`, `ar` (RTL), `id`, `bn` — registry in `src/lib/i18n.ts`, dictionaries in `src/lib/translations.ts` (typed against the English shape, so a missing translation is a compile error).
+- First visit uses `detectBrowserLanguage()` (`navigator.languages`, with legacy Android `in` treated as Indonesian). Selection persists in `localStorage`; `?lang=` is supported for deep links, sharing, and `hreflang` alternates.
+- Arabic flips document direction and mirrored layout details; Bengali and Arabic each get a dedicated font class.
+- Fonts are self-hosted at build time via `next/font/google`: Inter (Latin), Amiri (Arabic), Noto Sans Bengali. Nasta'liq (`/fonts/NotoNastaliqUrdu.woff2`) is preloaded for Quran/Hadith text with generous line height to avoid clipping diacritics.
+- Layout metadata exposes canonical + `hreflang` alternates for all four languages; JSON-LD `WebSite.inLanguage` matches.
+
+---
+
+## 8. 📖 Daily Ayah Pipeline
+
+`src/lib/dailyAyah.ts`:
+
+1. Deterministically select today's verse from `scripts/build-fallback.mjs`'s reference list (seeded by the date, so all visitors see the same verse that day).
+2. Fetch Arabic + English + Indonesian + Bengali editions from `api.alquran.cloud` (5 s timeout, up to 5 attempts).
+3. Cache per day in `localStorage` (`nusuk_daily_ayah_v2`); do not retry the network for 1 hour after a fallback.
+4. On failure, use the generated offline bundle (`src/data/ayahs.json`).
+5. Last resort: a hardcoded 5:2 record so the banner never renders empty.
+6. Character bounds in `src/data/ayahLimits.json` guard against malformed API payloads.
+
+`DailyAyah.tsx` preconnects to the API in `layout.tsx` and cross-fades on language change without a layout flash.
+
+---
+
+## 9. 🔍 SEO, PWA & Structured Data
+
+- **Metadata** (`src/app/layout.tsx`): bilingual titles/descriptions, 4-language `hreflang`, Google verification, Apple web-app tags.
+- **JSON-LD**: `WebApplication`, `WebSite` (inLanguage), and a `FAQPage` that mirrors the visible FAQ accordion in `SeoGuide.tsx` — visible content and structured data stay in sync.
+- **`robots.ts`**: allows all crawlers on public pages, disallows `/api/`, and explicitly allows GPTBot, Claude, Perplexity, Google-Extended, etc., to public pages plus `llms.txt`/`llms-full.txt`.
+- **`sitemap.ts`**: root URL (hourly, with language alternates) + `llms.txt`.
+- **PWA** (`src/app/manifest.ts` → `/manifest.webmanifest`): standalone display, maskable 192/512 icons, theme/background `#09090b`.
+- **Theme boot**: an inline head script applies the stored light/dark class before first paint to prevent a flash.
+- **Static robots.txt note**: `public/robots.txt` and `public/manifest.json` also exist as static artifacts; the App Router generators are authoritative.
+
+---
+
+## 10. 📊 Analytics Events
+
+`src/lib/analytics.ts` wraps Vercel Analytics with fail-silent helpers (blocked trackers or offline never break the UI):
+
+| Event | Properties |
+| --- | --- |
+| `Key Copied` | `lang`, `source` (`copy` \| `nusuk_link`) |
+| `Key Voted` | `lang`, `voteType` (`UP` \| `DOWN`) |
+| `Key Submitted` | `lang`, `outcome` (`success` \| `duplicate` \| `error`) |
+| `Language Switched` | `from`, `to` |
+| `Site Shared` | `lang`, `method` (`native` \| `clipboard`), `surface` (`info_modal` \| `footer`) |
+
+Speed Insights reports Core Web Vitals. No cookies or personal data are collected.
+
+---
+
+## 11. 🗄️ Database Migrations
+
+| File | Purpose |
+| --- | --- |
+| `supabase_schema.sql` | Fresh install: table, `challenge_keys_code_format` CHECK, active index, RLS (SELECT + constrained INSERT only), RPCs, seed rows, realtime publication |
+| `supabase_atomic_counters.sql` | Incremental: adds `increment_copy` / `cast_vote` (SECURITY DEFINER) |
+| `supabase_key_format.sql` | Incremental: adds/validates the 8-char format constraint, tightens INSERT policy |
+| `supabase_lockdown.sql` | Incremental: drops any UPDATE/ALL policies, revokes direct UPDATE |
+| `supabase_proxy_lockdown.sql` | Final state: sort/verified indexes, `get_challenge_keys_stats` RPC, drops **all** policies, revokes all table privileges from `anon`/`authenticated`, grants RPCs to `service_role` only |
+| `supabase_verify.sql` | Read-only verification queries |
+
+Run `supabase_proxy_lockdown.sql` only **after** `SUPABASE_SERVICE_ROLE_KEY` is set in Vercel and the proxy routes are deployed; it intentionally removes every public access path.
+
+There is also a GitHub Action (`supabase-keepalive.yml`) that pings the Supabase REST endpoint every 3 days to prevent free-tier pausing.
+
+---
+
+## 12. 🧪 Demo Mode
+
+If `SUPABASE_URL` and a key are missing or placeholders, `isServerSupabaseConfigured` is false and:
+
+- `GET /api/keys` filters/sorts `INITIAL_DEMO_KEYS` in memory and returns the same paginated shape (`configured: false`).
+- `GET /api/stats` returns demo aggregates.
+- Mutations return `503 { configured: false }`; the client keeps optimistic state locally.
+
+This keeps local UI development and previews fully functional without touching production data.
+
+---
+
+## 13. ⚠️ Deliberate Limits & Known Constraints
+
+- **Pagination caps are a product decision**, not a bug: browse is limited to 504 reachable keys per tab/sort and search to 120 per query to make bulk scraping impractical. Growing the catalog does not require raising these; the API returns `capped: true` so the UI can explain the boundary.
+- **Rate limiting is per IP and per instance** unless Upstash is configured. On serverless it is a best-effort spam brake, not a hard quota.
+- **Single HTML document + `?lang=`** for localization: languages are switched client-side. Per-locale static routes (e.g. `/id`, `/bn`) would improve search indexing and are a logical future enhancement; `hreflang` alternates already declare the languages.
+- **Copy counts are approximated** client-side (24 h cooldown per key per device) — the database increments are atomic, but there is intentionally no server-side dedupe of anonymous users.
+- **Vote uniqueness is device-local** (`nusuk_user_votes_v1`), matching an anonymous, login-free product. Server-side vote dedupe would require identity or a trusted signal.
+- **The docs and the code can still drift**; when in doubt, read `src/proxy.ts`, `src/app/api/*`, and `src/lib/keyStatus.ts` — they are the normative sources.
