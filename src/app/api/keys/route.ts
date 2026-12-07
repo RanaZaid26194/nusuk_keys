@@ -62,6 +62,17 @@ function sortKeys(list: ChallengeKey[], sort: SortOption): ChallengeKey[] {
   });
 }
 
+function isMissingColumn(
+  error: { code?: string; message?: string } | null,
+  column: string
+): boolean {
+  if (!error) return false;
+  return (
+    error.code === "42703" ||
+    (error.message || "").toLowerCase().includes(column.toLowerCase())
+  );
+}
+
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
   const tab = parseTab(searchParams.get("tab"));
@@ -127,8 +138,69 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    // Verified tab applies exact client-parity threshold logic on a bounded verified candidate pool
+    // Verified tab: exact server-side filter once the is_verified generated
+    // column exists, so pagination and totals are no longer capped at a scan pool
     if (tab === "verified") {
+      let exactQuery = supabase
+        .from("challenge_keys")
+        .select(PUBLIC_KEY_COLUMNS, { count: "exact" })
+        .eq("is_active", true)
+        .eq("is_verified", true);
+
+      if (hasSearch) {
+        exactQuery = exactQuery.ilike("code", `%${search}%`);
+      }
+
+      if (sort === "copies") {
+        exactQuery = exactQuery
+          .order("copies_count", { ascending: false })
+          .order("upvotes", { ascending: false })
+          .order("created_at", { ascending: false });
+      } else if (sort === "rating") {
+        exactQuery = exactQuery
+          .order("success_rate", { ascending: false })
+          .order("upvotes", { ascending: false })
+          .order("created_at", { ascending: false });
+      } else {
+        exactQuery = exactQuery.order("created_at", { ascending: false });
+      }
+
+      const exact = await exactQuery.order("id", { ascending: true }).range(offset, offset + limit - 1);
+
+      if (!exact.error) {
+        const items = (exact.data || []) as ChallengeKey[];
+        const totalCount = exact.count ?? items.length;
+        const nextOffset = offset + items.length;
+        const moreExist = nextOffset < totalCount;
+        const capped = moreExist && nextOffset > maxOffset;
+
+        return NextResponse.json(
+          {
+            configured: true,
+            items,
+            totalCount,
+            hasMore: moreExist && !capped,
+            capped,
+            nextOffset,
+          },
+          {
+            status: 200,
+            headers: {
+              "Cache-Control": "public, s-maxage=10, stale-while-revalidate=20",
+            },
+          }
+        );
+      }
+
+      if (!isMissingColumn(exact.error, "is_verified")) {
+        console.error("/api/keys verified error:", exact.error);
+        return NextResponse.json(
+          { error: "Failed to fetch verified keys" },
+          { status: 500, headers: { "Cache-Control": "no-store" } }
+        );
+      }
+
+      // Fallback before the integrity migration: bounded client-parity scan
       let query = supabase
         .from("challenge_keys")
         .select(PUBLIC_KEY_COLUMNS)
@@ -178,34 +250,43 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    let query = supabase
-      .from("challenge_keys")
-      .select(PUBLIC_KEY_COLUMNS, { count: "exact" })
-      .eq("is_active", true);
+    const buildMainQuery = (exactRating: boolean) => {
+      let query = supabase
+        .from("challenge_keys")
+        .select(PUBLIC_KEY_COLUMNS, { count: "exact" })
+        .eq("is_active", true);
 
-    if (hasSearch) {
-      query = query.ilike("code", `%${search}%`);
+      if (hasSearch) {
+        query = query.ilike("code", `%${search}%`);
+      }
+
+      if (sort === "copies") {
+        query = query
+          .order("copies_count", { ascending: false })
+          .order("upvotes", { ascending: false })
+          .order("created_at", { ascending: false });
+      } else if (sort === "rating") {
+        query = exactRating
+          ? query
+              .order("success_rate", { ascending: false })
+              .order("upvotes", { ascending: false })
+          : query
+              .order("downvotes", { ascending: true })
+              .order("upvotes", { ascending: false });
+        query = query.order("created_at", { ascending: false });
+      } else {
+        query = query.order("created_at", { ascending: false });
+      }
+
+      return query.order("id", { ascending: true }).range(offset, offset + limit - 1);
+    };
+
+    let page = await buildMainQuery(true);
+    if (sort === "rating" && isMissingColumn(page.error, "success_rate")) {
+      page = await buildMainQuery(false);
     }
 
-    if (sort === "copies") {
-      query = query
-        .order("copies_count", { ascending: false })
-        .order("upvotes", { ascending: false })
-        .order("created_at", { ascending: false })
-        .order("id", { ascending: true });
-    } else if (sort === "rating") {
-      query = query
-        .order("downvotes", { ascending: true })
-        .order("upvotes", { ascending: false })
-        .order("created_at", { ascending: false })
-        .order("id", { ascending: true });
-    } else {
-      query = query
-        .order("created_at", { ascending: false })
-        .order("id", { ascending: true });
-    }
-
-    const { data, count, error } = await query.range(offset, offset + limit - 1);
+    const { data, count, error } = page;
 
     if (error) {
       console.error("/api/keys query error:", error);

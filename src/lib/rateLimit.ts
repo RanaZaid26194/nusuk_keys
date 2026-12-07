@@ -66,6 +66,26 @@ function checkMemoryRateLimit({ key, limit, windowMs }: RateLimitConfig): RateLi
   };
 }
 
+// Prune -> count -> add must happen in one Redis transaction; a pipeline only
+// batches commands and still lets two concurrent requests read the same count.
+const SLIDING_WINDOW_SCRIPT = `
+local key = KEYS[1]
+local windowStart = tonumber(ARGV[1])
+local now = tonumber(ARGV[2])
+local member = ARGV[3]
+local windowMs = tonumber(ARGV[4])
+local limit = tonumber(ARGV[5])
+redis.call('ZREMRANGEBYSCORE', key, 0, windowStart)
+local count = redis.call('ZCARD', key)
+if count >= limit then
+  local oldest = redis.call('ZRANGE', key, 0, 0, 'WITHSCORES')
+  return {0, count, tonumber(oldest[2])}
+end
+redis.call('ZADD', key, now, member)
+redis.call('PEXPIRE', key, windowMs)
+return {1, count + 1, now}
+`;
+
 async function checkUpstashRateLimit(
   { key, limit, windowMs }: RateLimitConfig,
   redisUrl: string,
@@ -76,21 +96,23 @@ async function checkUpstashRateLimit(
   const member = `${now}-${Math.random().toString(36).slice(2, 10)}`;
   const redisKey = `rl:${key}`;
 
-  // Atomic sliding-window log via Upstash REST pipeline
-  const pipeline = [
-    ["ZREMRANGEBYSCORE", redisKey, 0, windowStart],
-    ["ZCARD", redisKey],
-    ["ZADD", redisKey, now, member],
-    ["PEXPIRE", redisKey, windowMs],
-  ];
-
-  const res = await fetch(`${redisUrl.replace(/\/+$/, "")}/pipeline`, {
+  const res = await fetch(redisUrl.replace(/\/+$/, ""), {
     method: "POST",
     headers: {
       Authorization: `Bearer ${redisToken}`,
       "Content-Type": "application/json",
     },
-    body: JSON.stringify(pipeline),
+    body: JSON.stringify([
+      "EVAL",
+      SLIDING_WINDOW_SCRIPT,
+      "1",
+      redisKey,
+      String(windowStart),
+      String(now),
+      member,
+      String(windowMs),
+      String(limit),
+    ]),
     cache: "no-store",
   });
 
@@ -98,32 +120,31 @@ async function checkUpstashRateLimit(
     throw new Error(`Upstash HTTP ${res.status}`);
   }
 
-  const results = (await res.json()) as Array<{ result?: number; error?: string }>;
-  const countBeforeAdd = Number(results?.[1]?.result ?? 0);
-  const resetAt = Math.ceil((now + windowMs) / 1000);
+  const payload = (await res.json()) as { result?: unknown; error?: string };
+  if (payload.error || !Array.isArray(payload.result)) {
+    throw new Error(payload.error || "Upstash EVAL returned no result");
+  }
 
-  if (countBeforeAdd >= limit) {
-    // Clean up our speculative member so blocked retries don't extend the lockout
-    void fetch(`${redisUrl.replace(/\/+$/, "")}/zrem/${encodeURIComponent(redisKey)}/${encodeURIComponent(member)}`, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${redisToken}` },
-      cache: "no-store",
-    }).catch(() => {});
+  const allowed = Number(payload.result[0]) === 1;
+  const count = Number(payload.result[1] ?? 0);
+  const anchor = Number(payload.result[2] ?? now);
 
+  if (!allowed) {
+    const resetMs = anchor + windowMs;
     return {
       allowed: false,
       limit,
       remaining: 0,
-      resetAt,
-      retryAfterSeconds: Math.max(1, Math.ceil(windowMs / 1000)),
+      resetAt: Math.ceil(resetMs / 1000),
+      retryAfterSeconds: Math.max(1, Math.ceil((resetMs - now) / 1000)),
     };
   }
 
   return {
     allowed: true,
     limit,
-    remaining: Math.max(0, limit - (countBeforeAdd + 1)),
-    resetAt,
+    remaining: Math.max(0, limit - count),
+    resetAt: Math.ceil((now + windowMs) / 1000),
     retryAfterSeconds: 0,
   };
 }
