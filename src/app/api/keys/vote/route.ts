@@ -93,23 +93,11 @@ export async function POST(request: NextRequest) {
   const { vid, voterHash } = resolveVoter(request);
 
   try {
-    let { data, error } = await supabase.rpc("cast_vote", {
+    const { data, error } = await supabase.rpc("cast_vote", {
       p_key_id: keyId,
       p_type: type,
       p_voter_hash: voterHash,
     });
-
-    // Migration not applied yet: fall back to the legacy 2-arg RPC (no dedupe)
-    if (
-      error &&
-      (error.code === "PGRST202" ||
-        /could not find the function|function .* does not exist/i.test(error.message || ""))
-    ) {
-      ({ data, error } = await supabase.rpc("cast_vote", {
-        p_key_id: keyId,
-        p_type: type,
-      }));
-    }
 
     if (error) {
       console.error("/api/keys/vote error:", error);

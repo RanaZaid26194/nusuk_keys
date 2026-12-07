@@ -99,9 +99,9 @@ $$;
 REVOKE ALL ON FUNCTION public.cast_vote(UUID, TEXT, TEXT) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.cast_vote(UUID, TEXT, TEXT) TO service_role;
 
--- Legacy 2-arg overload: keep for rollback safety, but never re-grant it publicly.
-REVOKE ALL ON FUNCTION public.cast_vote(UUID, TEXT) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.cast_vote(UUID, TEXT) TO service_role;
+-- Legacy 2-arg overload is unused now that the app always sends a voter hash:
+-- drop it so nothing can ever call the no-dedupe path.
+DROP FUNCTION IF EXISTS public.cast_vote(UUID, TEXT);
 
 REVOKE ALL ON FUNCTION public.increment_copy(UUID) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.increment_copy(UUID) TO service_role;
