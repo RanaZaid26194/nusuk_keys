@@ -56,6 +56,7 @@ const nextConfig = {
               "font-src 'self' data:",
               "connect-src 'self' https://va.vercel-scripts.com https://vitals.vercel-insights.com https://api.alquran.cloud",
               "frame-ancestors 'none'",
+              "object-src 'none'",
               "base-uri 'self'",
               "form-action 'self'",
             ].join('; '),

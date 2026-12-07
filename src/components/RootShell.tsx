@@ -103,24 +103,23 @@ export function RootShell({
 
   return (
     <html lang={lang} dir={dir} suppressHydrationWarning>
-      <head>
-        {/* Preconnect to Critical Origins & Preload Nastaliq Font */}
+      <body
+        className={`${inter.variable} ${amiri.variable} ${notoSansBengali.variable} font-sans antialiased bg-zinc-50 dark:bg-[#09090b] text-zinc-900 dark:text-zinc-100 min-h-screen selection:bg-emerald-500/20 selection:text-emerald-900 dark:selection:text-emerald-200 transition-colors duration-200`}
+      >
+        {/* Runs synchronously before the tree paints, so the theme class is set first */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
+
+        {/* Preconnect to Critical Origins & Preload Nastaliq Font (hoisted to <head>) */}
         <link rel="preconnect" href="https://api.alquran.cloud" crossOrigin="anonymous" />
         <link rel="dns-prefetch" href="https://api.alquran.cloud" />
         <link rel="preload" href="/fonts/NotoNastaliqUrdu.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
-
-        {/* Synchronous inline script to prevent theme flash (FOUT) */}
-        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
 
         {/* Schema.org Structured Data (localized) */}
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(buildJsonLd(lang)) }}
         />
-      </head>
-      <body
-        className={`${inter.variable} ${amiri.variable} ${notoSansBengali.variable} font-sans antialiased bg-zinc-50 dark:bg-[#09090b] text-zinc-900 dark:text-zinc-100 min-h-screen selection:bg-emerald-500/20 selection:text-emerald-900 dark:selection:text-emerald-200 transition-colors duration-200`}
-      >
+
         {children}
 
         {/* Vercel Web Analytics */}

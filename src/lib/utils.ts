@@ -7,17 +7,6 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
-export function validateNusukCode(rawCode: string): { isValid: boolean; errorKey?: 'errorPrefix' | 'errorLength' } {
-  const code = rawCode.trim().toUpperCase();
-  if (!code.startsWith("NG-")) {
-    return { isValid: false, errorKey: "errorPrefix" };
-  }
-  if (code.length < 5) {
-    return { isValid: false, errorKey: "errorLength" };
-  }
-  return { isValid: true };
-}
-
 export function getNusukDeepLink(code: string): string {
   const cleanCode = code.trim();
   return `https://services.nusuk.sa/app?p=27&id=${encodeURIComponent(cleanCode)}`;

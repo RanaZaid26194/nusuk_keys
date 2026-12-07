@@ -68,7 +68,7 @@ Key properties:
 | `limit` | 1–24 (server-clamped) | 24 |
 | `offset` | ≥ 0 | 0 |
 
-Stable compound ordering is used everywhere (`created_at DESC, id ASC`, plus sort-specific columns) so paging never duplicates or skips rows. Partial composite indexes back the `copies`, `rating`, and verified-pool queries (`supabase_proxy_lockdown.sql`).
+Stable compound ordering is used everywhere (`created_at DESC, id ASC`, plus sort-specific columns) so paging never duplicates or skips rows. Rating order uses the generated `success_rate` column and the Verified tab filters on the generated `is_verified` flag with `count: exact`, so both page across the full table instead of a bounded scan pool. Partial indexes back the `copies`, rating, and verified queries (`supabase_proxy_lockdown.sql`, `supabase_integrity.sql`). If those columns are absent (migration not yet applied), the API transparently falls back to the legacy `downvotes`/`upvotes` ordering and 1000-row verified scan.
 
 ### Anti-enumeration caps
 
@@ -210,7 +210,7 @@ Thresholds in `src/lib/keyStatus.ts` are imported by both `StatusBadge.tsx` and 
 | `likely` | copies ≥ 10 **and** downvotes ≤ ⌊copies × 0⌋ | `LIKELY_MIN_COPIES`, `LIKELY_MAX_DOWNVOTE_RATIO` |
 | `needs` | fallback (awaiting community signal) | — |
 
-The `/api/keys?tab=verified` endpoint applies the same function server-side over a bounded candidate pool (`upvotes >= 2`, top 1,000), so the tab's pagination and `totalCount` are exact for that pool.
+The `/api/keys?tab=verified` endpoint filters on the generated `is_verified` column (same thresholds as `getKeyStatus`) with an exact count, so pagination and `totalCount` cover the whole table. If the generated column is not present yet, it falls back to the same function over a bounded candidate pool (`upvotes >= 2`, top 1,000).
 
 ---
 
@@ -279,6 +279,7 @@ Speed Insights reports Core Web Vitals. No cookies or personal data are collecte
 | `supabase_key_format.sql` | Incremental: adds/validates the 8-char format constraint, tightens INSERT policy |
 | `supabase_lockdown.sql` | Incremental: drops any UPDATE/ALL policies, revokes direct UPDATE |
 | `supabase_proxy_lockdown.sql` | Final state: sort/verified indexes, `get_challenge_keys_stats` RPC, drops **all** policies, revokes all table privileges from `anon`/`authenticated`, grants RPCs to `service_role` only |
+| `supabase_integrity.sql` | Vote ledger (`challenge_key_votes`, unique per voter hash), `cast_vote(uuid, text, text)` with idempotent insert, `success_rate` / `is_verified` generated columns + exact-sort indexes |
 | `supabase_verify.sql` | Read-only verification queries |
 
 Run `supabase_proxy_lockdown.sql` only **after** `SUPABASE_SERVICE_ROLE_KEY` is set in Vercel and the proxy routes are deployed; it intentionally removes every public access path.
@@ -306,5 +307,5 @@ This keeps local UI development and previews fully functional without touching p
 - **Entry redirects are two hops for some users**: `/` → `308 /en`, then a non-English visitor may be forwarded once more client-side to their locale route. This keeps crawlers on static, hreflang-linked pages while preserving locale UX; if SEO audits ever flag the client hop, drop the forwarding and rely on the visible switcher.
 - **`?lang=` is deprecated**: old links still work via 308 redirects, but new links and QR codes should use the locale paths (`/en`, `/ar`, `/id`, `/bn`).
 - **Copy counts are approximated** client-side (24 h cooldown per key per device) — the database increments are atomic, but there is intentionally no server-side dedupe of anonymous users.
-- **Vote uniqueness is device-local** (`nusuk_user_votes_v1`), matching an anonymous, login-free product. Server-side vote dedupe would require identity or a trusted signal.
+- **Vote uniqueness is enforced server-side per voter**: the API sets an httpOnly `nk_vid` cookie, hashes it (HMAC-SHA256, `VOTE_HASH_SALT` or the service role key) and `cast_vote` inserts into `challenge_key_votes` with a `unique(key_id, voter_hash)` constraint before incrementing. Repeats return `409 ALREADY_VOTED`. Cookie-less clients fall back to an IP+UA hash; clearing cookies (or a fresh private window) still yields a new voter identity, which is the same anonymity trade-off as the device-local `nusuk_user_votes_v1` lock that remains as UX.
 - **The docs and the code can still drift**; when in doubt, read `src/proxy.ts`, `src/app/api/*`, and `src/lib/keyStatus.ts` — they are the normative sources.

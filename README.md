@@ -34,7 +34,7 @@ A high-performance progressive web app that helps pilgrims worldwide discover, v
 - **📖 Daily Ayah Banner**: Deterministic daily verse with translations fetched from `api.alquran.cloud`, day-scoped caching, retry limits, a generated offline fallback bundle, and a guaranteed static fallback (5:2) so the banner never renders blank.
 - **🔢 Strict Key Format & Smart Paste**: Codes must match exactly `NG-` + 8 alphanumeric characters. Arabic-Indic and Persian numerals are normalized, and pasted Nusuk deep links (`?id=NG-…`) or WhatsApp messages are parsed down to the bare code.
 - **🏅 4-Tier Status Engine** (`src/lib/keyStatus.ts`): A single source of truth classifies keys as **Verified**, **Likely Working**, **Needs Verification**, or **Expired**. Both card badges and the *Verified* tab filter consume the same function, so thresholds can never drift.
-- **🗄️ Database-Enforced Integrity**: A `CHECK (code ~ '^NG-[A-Za-z0-9]{8}$')` constraint, Row Level Security, and revoked `UPDATE` privileges for `anon`/`authenticated`. Counters change **only** through `SECURITY DEFINER` RPCs (`cast_vote`, `increment_copy`), restricted to `service_role` after lockdown.
+- **🗄️ Database-Enforced Integrity**: A `CHECK (code ~ '^NG-[A-Za-z0-9]{8}$')` constraint, Row Level Security, and revoked `UPDATE` privileges for `anon`/`authenticated`. Counters change **only** through `SECURITY DEFINER` RPCs (`cast_vote`, `increment_copy`), restricted to `service_role` after lockdown. Votes are de-duplicated in a `challenge_key_votes` ledger keyed by a server-side HMAC of an httpOnly voter cookie, and rating/Verified sorting runs on generated columns.
 - **📱 PWA & Mobile Installability**: Standalone display mode, maskable icons, and an in-app install prompt.
 - **🔍 SEO & LLM Ready**: JSON-LD (`WebApplication`, `WebSite`, `FAQPage`), dynamic `robots.txt` (explicit AI-crawler allow rules), `sitemap.xml`, `llms.txt` / `llms-full.txt`, and 1200×630 OpenGraph/Twitter cards.
 - **📊 Privacy-Friendly Analytics**: Vercel Web Analytics + Speed Insights with named conversion events (`Key Copied`, `Key Voted`, `Key Submitted`, `Language Switched`, `Site Shared`). No cookies, no personal data.
@@ -74,7 +74,7 @@ For the full data flow, security layering, caching constants, and database migra
 | --- | --- | --- | --- |
 | `/api/keys` | GET | Paginated key list (`tab`, `sort`, `q`, `offset`, `limit`) | 30 / min |
 | `/api/keys` | POST | Submit a new `NG-…` key | 5 / 10 min |
-| `/api/keys/vote` | POST | Upvote/downvote via `cast_vote` RPC | 20 / min |
+| `/api/keys/vote` | POST | Upvote/downvote via `cast_vote` RPC — one vote per voter cookie (409 on repeat) | 20 / min |
 | `/api/keys/copy` | POST | Copy counter via `increment_copy` RPC | 35 / min |
 | `/api/keys/used` | POST | Batch lookup of locally saved codes (max 100) | 25 / min |
 | `/api/stats` | GET | Aggregate counters via `get_challenge_keys_stats` (fallback query if RPC missing) | 30 / min |
@@ -91,11 +91,12 @@ SQL migrations live in the repository root. **Order matters.**
 
 1. `supabase_schema.sql` — table, format constraint, indexes, RLS policies (SELECT + constrained INSERT only), RPC functions, seed rows.
 2. `supabase_proxy_lockdown.sql` — sort/verified indexes, aggregate stats RPC, and full lockdown: all RLS policies dropped, table privileges revoked from `anon`/`authenticated`, RPC execution restricted to `service_role`.
-3. `supabase_verify.sql` — read-only checks that RLS, constraints, and revoked privileges are in place.
+3. `supabase_integrity.sql` — vote ledger + `cast_vote(uuid, text, text)` (one vote per voter), `success_rate` / `is_verified` generated columns and their indexes.
+4. `supabase_verify.sql` — read-only checks that RLS, constraints, and revoked privileges are in place.
 
 Run step 2 only after `SUPABASE_SERVICE_ROLE_KEY` is configured in your deployment, since public access is removed.
 
-**Existing project** (incremental hardening): `supabase_atomic_counters.sql` → `supabase_key_format.sql` → `supabase_lockdown.sql` → `supabase_proxy_lockdown.sql` → `supabase_verify.sql`.
+**Existing project** (incremental hardening): `supabase_atomic_counters.sql` → `supabase_key_format.sql` → `supabase_lockdown.sql` → `supabase_proxy_lockdown.sql` → `supabase_integrity.sql` → `supabase_verify.sql`.
 
 > [!IMPORTANT]
 > After lockdown, client-side PostgREST access stops working by design. The app requires the server proxy, so never deploy app code without the corresponding Vercel environment variables.
@@ -126,6 +127,9 @@ SUPABASE_SERVICE_ROLE_KEY=your_service_role_key
 # Optional: globally distributed rate limiting (per-instance fallback otherwise)
 # UPSTASH_REDIS_REST_URL=
 # UPSTASH_REDIS_REST_TOKEN=
+
+# Optional: salt for the vote-ledger voter hash (falls back to the service role key)
+# VOTE_HASH_SALT=
 ```
 
 > [!NOTE]

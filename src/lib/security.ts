@@ -6,41 +6,6 @@ const MAX_SUBMISSIONS_PER_WINDOW = 3;
 const WINDOW_DURATION_MS = 10 * 60 * 1000; // 10 minutes
 const COOLDOWN_BETWEEN_SUBMITS_MS = 15 * 1000; // 15 seconds cooldown
 
-export interface ValidationResult {
-  isValid: boolean;
-  sanitizedCode?: string;
-  errorMessage?: string;
-}
-
-// Strict sanitizer: strips any harmful chars, enforces standard NG code format
-export function sanitizeAndValidateCode(rawInput: string): ValidationResult {
-  if (!rawInput || typeof rawInput !== "string") {
-    return { isValid: false, errorMessage: "Code is required" };
-  }
-
-  // Remove whitespace and convert to uppercase
-  let code = rawInput.trim().toUpperCase();
-
-  // Strip potential XSS or injection characters
-  code = code.replace(/[<>'"`/\\;()&$]/g, "");
-
-  // Must begin with NG-
-  if (!code.startsWith("NG-")) {
-    return { isValid: false, errorMessage: "Code must begin with 'NG-'" };
-  }
-
-  // Check format: NG- followed by 3 to 20 alphanumeric characters, hyphens, or underscores
-  const codeRegex = /^NG-[A-Z0-9_-]{3,20}$/;
-  if (!codeRegex.test(code)) {
-    return {
-      isValid: false,
-      errorMessage: "Invalid code format (allowed: letters, numbers, hyphens)",
-    };
-  }
-
-  return { isValid: true, sanitizedCode: code };
-}
-
 // Check local rate limits
 export function checkSubmissionRateLimit(): { allowed: boolean; waitSeconds?: number } {
   try {

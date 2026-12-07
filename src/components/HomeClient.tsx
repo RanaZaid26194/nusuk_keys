@@ -927,6 +927,29 @@ export default function HomeClient({ initialLang }: { initialLang: Language })
       });
     };
 
+    // Server already holds an earlier vote from this browser: adopt the
+    // authoritative counts instead of reverting to a stale local number
+    const reconcileVote = (upvotes: number, downvotes: number) =>
+    {
+      const applyServer = (list: ChallengeKey[]) =>
+        list.map((k) =>
+          k.id === keyId ? { ...k, upvotes, downvotes, userVoted: type } : k
+        );
+
+      setKeys((prevKeys) =>
+      {
+        const updated = applyServer(prevKeys);
+        persistOfflineKeys(updated);
+        return updated;
+      });
+      setUsedKeysList((prev) =>
+      {
+        const updated = applyServer(prev);
+        safeSet(LOCAL_STORAGE_USED_OBJECTS, JSON.stringify(updated));
+        return updated;
+      });
+    };
+
     // Atomic server-side vote casting via API proxy
     if (isConnectedRef.current && UUID_REGEX.test(keyId))
     {
@@ -938,7 +961,18 @@ export default function HomeClient({ initialLang }: { initialLang: Language })
           body: JSON.stringify({ keyId, type }),
         });
 
-        if (!res.ok)
+        if (res.status === 409)
+        {
+          const payload = (await res.json().catch(() => null)) as
+            | { upvotes?: number; downvotes?: number }
+            | null;
+
+          if (payload && typeof payload.upvotes === "number" && typeof payload.downvotes === "number")
+            reconcileVote(payload.upvotes, payload.downvotes);
+          else
+            rollbackVote();
+        }
+        else if (!res.ok)
         {
           console.error("/api/keys/vote failed:", res.status);
           rollbackVote();
@@ -1037,6 +1071,31 @@ export default function HomeClient({ initialLang }: { initialLang: Language })
     });
     setServerStats((prev) => (prev ? { ...prev, totalCopies: prev.totalCopies + 1 } : prev));
 
+    // Roll back the optimistic copy when the server rejects it (404/5xx)
+    const rollbackCopy = () =>
+    {
+      const revert = (list: ChallengeKey[]) =>
+        list.map((k) =>
+          k.id === keyId ? { ...k, copies_count: Math.max(0, (k.copies_count || 0) - 1) } : k
+        );
+
+      setKeys((prevKeys) =>
+      {
+        const reverted = revert(prevKeys);
+        persistOfflineKeys(reverted);
+        return reverted;
+      });
+      setUsedKeysList((prev) =>
+      {
+        const reverted = revert(prev);
+        safeSet(LOCAL_STORAGE_USED_OBJECTS, JSON.stringify(reverted));
+        return reverted;
+      });
+      setServerStats((prev) =>
+        prev ? { ...prev, totalCopies: Math.max(0, prev.totalCopies - 1) } : prev
+      );
+    };
+
     // Atomic server-side counter increment via API proxy
     if (isConnectedRef.current && UUID_REGEX.test(keyId))
     {
@@ -1049,11 +1108,15 @@ export default function HomeClient({ initialLang }: { initialLang: Language })
         });
 
         if (!res.ok)
+        {
           console.error("/api/keys/copy error:", res.status);
+          rollbackCopy();
+        }
       }
       catch (err)
       {
         console.error("/api/keys/copy exception:", err);
+        rollbackCopy();
       }
       finally
       {
