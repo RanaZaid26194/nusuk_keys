@@ -5,11 +5,13 @@ import {
   PUBLIC_KEY_COLUMNS,
 } from "@/lib/supabaseServer";
 import { INITIAL_DEMO_KEYS } from "@/lib/demoKeys";
+import { isValidKey } from "@/lib/keyFormat";
 
 export const dynamic = "force-dynamic";
 
 const MAX_USED_LOOKUP = 100;
-const SAFE_CODE_REGEX = /^NG-[A-Za-z0-9]{3,20}$/;
+// Loose pre-filter only (demo keys / legacy localStorage); DB rows must match the strict 8-char format
+const CANDIDATE_CODE_REGEX = /^NG-[A-Za-z0-9]{3,20}$/;
 
 export async function POST(request: NextRequest) {
   let body: { codes?: unknown } | null = null;
@@ -28,7 +30,7 @@ export async function POST(request: NextRequest) {
 
   for (let i = 0; i < rawCodes.length && validCodes.length < MAX_USED_LOOKUP; i++) {
     const code = String(rawCodes[i] || "").trim().toUpperCase();
-    if (!SAFE_CODE_REGEX.test(code) || seen.has(code)) continue;
+    if (!CANDIDATE_CODE_REGEX.test(code) || seen.has(code)) continue;
     seen.add(code);
     validCodes.push(code);
   }
@@ -52,8 +54,18 @@ export async function POST(request: NextRequest) {
   }
 
   try {
+    // Only strict-format codes can exist in the DB (CHECK constraint); demo/legacy
+    // codes are handled by the unconfigured fallback above.
+    const dbCodes = validCodes.filter((c) => isValidKey(c));
+    if (dbCodes.length === 0) {
+      return NextResponse.json(
+        { configured: true, items: [] },
+        { status: 200, headers: { "Cache-Control": "no-store" } }
+      );
+    }
+
     // Match case-insensitively because usedKeys localStorage stores uppercase codes while DB preserves original case
-    const orFilter = validCodes.map((c) => `code.ilike.${c}`).join(",");
+    const orFilter = dbCodes.map((c) => `code.ilike.${c}`).join(",");
     const { data, error } = await supabase
       .from("challenge_keys")
       .select(PUBLIC_KEY_COLUMNS)

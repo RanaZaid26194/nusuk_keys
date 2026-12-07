@@ -47,8 +47,15 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    if (data === null || data === undefined) {
+      return NextResponse.json(
+        { code: "NOT_FOUND", error: "Key is not available" },
+        { status: 404, headers: { "Cache-Control": "no-store" } }
+      );
+    }
+
     return NextResponse.json(
-      { success: true, copies_count: data },
+      { success: true, copies_count: Number(data) },
       { status: 200, headers: { "Cache-Control": "no-store" } }
     );
   } catch (err) {

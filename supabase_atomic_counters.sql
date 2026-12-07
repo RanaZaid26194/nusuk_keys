@@ -60,6 +60,10 @@ BEGIN
 END;
 $$;
 
--- 3. Grant execute privileges to public roles
-GRANT EXECUTE ON FUNCTION increment_copy(UUID) TO anon, authenticated;
-GRANT EXECUTE ON FUNCTION cast_vote(UUID, TEXT) TO anon, authenticated;
+-- 3. Server-only execution: the app reaches these functions exclusively through
+--    /api/* proxy routes using the service role key. Postgres grants EXECUTE to
+--    PUBLIC by default, so revoke that too instead of granting to anon.
+REVOKE ALL ON FUNCTION increment_copy(UUID) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION cast_vote(UUID, TEXT) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION increment_copy(UUID) TO service_role;
+GRANT EXECUTE ON FUNCTION cast_vote(UUID, TEXT) TO service_role;

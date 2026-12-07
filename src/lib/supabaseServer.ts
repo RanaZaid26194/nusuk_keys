@@ -37,6 +37,12 @@ let cachedClient: SupabaseClient | null = null;
 export function getServerSupabase(): SupabaseClient | null {
   if (!isServerSupabaseConfigured) return null;
   if (!cachedClient) {
+    if (process.env.NODE_ENV === "production" && !isUsingServiceRole) {
+      console.warn(
+        "[supabase] SUPABASE_SERVICE_ROLE_KEY is missing; falling back to the anon key. " +
+          "Writes (submit/vote/copy) fail once RLS lockdown is applied."
+      );
+    }
     cachedClient = createClient(supabaseUrl, activeKey, {
       auth: {
         persistSession: false,
