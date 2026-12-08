@@ -292,7 +292,7 @@ export const SubmitModal: React.FC<SubmitModalProps> = ({
 
   return (
     <div
-      className={`fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 overflow-y-auto transition-opacity duration-150 ${
+      className={`fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 overflow-y-auto transition-opacity duration-200 ${
         isOpen
           ? "opacity-100 pointer-events-auto visible"
           : "opacity-0 pointer-events-none invisible"
@@ -312,8 +312,8 @@ export const SubmitModal: React.FC<SubmitModalProps> = ({
         aria-modal="true"
         aria-labelledby="submit-modal-title"
         style={{ maxHeight: "calc(100dvh - 2rem)" }}
-        className={`relative w-full max-w-lg max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain my-auto rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 p-4 sm:p-7 shadow-2xl z-10 transition-all duration-150 transform ${
-          isOpen ? "scale-100 translate-y-0 opacity-100" : "scale-95 translate-y-2 opacity-0"
+        className={`relative w-full max-w-lg max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain my-auto rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 p-4 sm:p-7 shadow-2xl z-10 modal-card ${
+          isOpen ? "modal-card-open" : ""
         }`}
       >
             {/* Close Button - positioned on left in RTL, right in LTR to avoid header overlap */}
