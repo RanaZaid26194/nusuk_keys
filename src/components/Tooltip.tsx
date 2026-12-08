@@ -93,11 +93,11 @@ export const Tooltip: React.FC<TooltipProps> = ({
   let caretClasses = "";
   let transitionOrigin = "";
   const hoverFocusClasses = toggleOnTap
-    ? "group-hover/tooltip:opacity-100 group-hover/tooltip:visible"
-    : "group-hover/tooltip:opacity-100 group-hover/tooltip:visible group-focus-within/tooltip:opacity-100 group-focus-within/tooltip:visible";
+    ? "group-hover/tooltip:opacity-100 group-hover/tooltip:visible group-hover/tooltip:scale-100"
+    : "group-hover/tooltip:opacity-100 group-hover/tooltip:visible group-hover/tooltip:scale-100 group-focus-within/tooltip:opacity-100 group-focus-within/tooltip:visible group-focus-within/tooltip:scale-100";
   const openStateClasses = isOpen
-    ? "opacity-100 visible translate-x-0 translate-y-0"
-    : "opacity-0 invisible";
+    ? "opacity-100 visible translate-x-0 translate-y-0 scale-100"
+    : "opacity-0 invisible scale-95";
   const displayClasses = toggleOnTap ? "block" : "hidden sm:block";
   const hoverTranslate = toggleOnTap ? "" : "group-focus-within/tooltip:translate-y-0";
   const hoverTranslateX = toggleOnTap ? "" : "group-focus-within/tooltip:translate-x-0";
@@ -221,7 +221,7 @@ export const Tooltip: React.FC<TooltipProps> = ({
         id={tooltipId}
         role="tooltip"
         aria-hidden={toggleOnTap ? !isOpen : undefined}
-        className={`${displayClasses} absolute ${positionClasses} ${alignClasses} z-50 pointer-events-none max-w-[calc(100vw-2rem)] ${transitionOrigin} ${openStateClasses} ${hoverFocusClasses} transition-all duration-150 ease-out select-none ${className}`}
+        className={`${displayClasses} absolute ${positionClasses} ${alignClasses} z-50 pointer-events-none max-w-[calc(100vw-2rem)] ${transitionOrigin} ${openStateClasses} ${hoverFocusClasses} transition-all duration-200 ease-[cubic-bezier(0.34,1.4,0.64,1)] select-none ${className}`}
       >
         {/* Caret pointing toward target */}
         <div className={`absolute ${caretClasses} ${caretAlignClasses} w-2 h-2 bg-zinc-900 border-zinc-700/80 rotate-45 pointer-events-none`} />

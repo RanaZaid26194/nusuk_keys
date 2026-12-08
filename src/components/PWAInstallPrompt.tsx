@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { Download, Share2, PlusSquare, X } from "lucide-react";
 import { Language } from "@/lib/types";
 import { translations } from "@/lib/translations";
@@ -22,6 +22,7 @@ export const PWAInstallPrompt: React.FC<PWAInstallPromptProps> = ({ lang }) =>
   const [showPrompt, setShowPrompt] = useState(false);
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
   const [isIOS, setIsIOS] = useState(false);
+  const reduceMotion = useReducedMotion();
 
   const t = translations[lang];
   const langFont = getLangFontClass(lang);
@@ -103,8 +104,13 @@ export const PWAInstallPrompt: React.FC<PWAInstallPromptProps> = ({ lang }) =>
           aria-label={t.install?.title || "Install App"}
           initial={{ opacity: 0, y: 30, scale: 0.96 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
-          exit={{ opacity: 0, y: 30, scale: 0.96 }}
-          transition={{ duration: 0.3, ease: "easeOut" }}
+          exit={{
+            opacity: 0,
+            y: 30,
+            scale: 0.96,
+            transition: { duration: reduceMotion ? 0 : 0.18, ease: "easeIn" },
+          }}
+          transition={reduceMotion ? { duration: 0 } : { type: "spring", stiffness: 300, damping: 26, mass: 0.9 }}
           className="fixed bottom-4 inset-x-4 max-w-md mx-auto z-50 p-4 rounded-2xl bg-white/95 dark:bg-zinc-900/95 border border-zinc-200 dark:border-zinc-800 shadow-2xl backdrop-blur-xl pb-[max(1rem,env(safe-area-inset-bottom))]"
         >
           <div className="flex items-start justify-between gap-3">

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { ArrowUp } from "lucide-react";
 import { playHapticSound } from "@/lib/audio";
 import { Language } from "@/lib/types";
@@ -18,6 +18,7 @@ interface BackToTopProps
 export const BackToTop: React.FC<BackToTopProps> = ({ lang = "en", hide = false }) =>
 {
   const [visible, setVisible] = useState(false);
+  const reduceMotion = useReducedMotion();
 
   useEffect(() =>
   {
@@ -49,8 +50,13 @@ export const BackToTop: React.FC<BackToTopProps> = ({ lang = "en", hide = false 
         <motion.div
           initial={{ opacity: 0, y: 16, scale: 0.85 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
-          exit={{ opacity: 0, y: 16, scale: 0.85 }}
-          transition={{ duration: 0.2, ease: "easeOut" }}
+          exit={{
+            opacity: 0,
+            y: 16,
+            scale: 0.85,
+            transition: { duration: reduceMotion ? 0 : 0.18, ease: "easeIn" },
+          }}
+          transition={reduceMotion ? { duration: 0 } : { type: "spring", stiffness: 300, damping: 24, mass: 0.8 }}
           className="fixed bottom-20 sm:bottom-8 right-4 sm:right-8 rtl:right-auto rtl:left-4 sm:rtl:left-8 z-40 pb-[env(safe-area-inset-bottom)]"
         >
           <Tooltip
