@@ -10,6 +10,7 @@ import { checkSubmissionRateLimit, recordSubmissionRateLimit } from "@/lib/secur
 import { isValidKey, sanitizeKeyInput, getBodyCharCount, KEY_PREFIX, KEY_BODY_LENGTH, KEY_TOTAL_LENGTH } from "@/lib/keyFormat";
 import { playHapticSound } from "@/lib/audio";
 import { centeredDialogOrigin } from "@/lib/dialog-origin";
+import { useModalLayer } from "@/lib/modalLayer";
 import { Tooltip } from "./Tooltip";
 
 interface SubmitModalProps
@@ -57,6 +58,8 @@ export const SubmitModal: React.FC<SubmitModalProps> = ({
   const modalRef = useRef<HTMLDivElement>(null);
   const overlayRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+
+  useModalLayer(isOpen);
 
   // Anchor the open/close scale to the control that was pressed
   useLayoutEffect(() =>

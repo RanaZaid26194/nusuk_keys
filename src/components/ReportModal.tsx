@@ -9,6 +9,7 @@ import { isRtlLanguage, getLangFontClass } from "@/lib/i18n";
 import { playHapticSound } from "@/lib/audio";
 import { centeredDialogOrigin } from "@/lib/dialog-origin";
 import { checkReportRateLimit, recordReportRateLimit } from "@/lib/security";
+import { useModalLayer } from "@/lib/modalLayer";
 
 interface ReportModalProps {
   isOpen?: boolean;
@@ -39,6 +40,8 @@ export const ReportModal: React.FC<ReportModalProps> = ({
   const modalRef = useRef<HTMLDivElement>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
   const overlayRef = useRef<HTMLDivElement>(null);
+
+  useModalLayer(isOpen);
 
   // Anchor the open/close scale to the control that was pressed
   useLayoutEffect(() => {

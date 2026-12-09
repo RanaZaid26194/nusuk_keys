@@ -9,6 +9,7 @@ import { getLangFontClass } from "@/lib/i18n";
 import { shareNusukSite } from "@/lib/shareSite";
 import { centeredDialogOrigin } from "@/lib/dialog-origin";
 import { playHapticSound } from "@/lib/audio";
+import { useModalLayer } from "@/lib/modalLayer";
 
 interface InfoModalProps
 {
@@ -47,6 +48,8 @@ export const InfoModal: React.FC<InfoModalProps> = ({
   const previousFocusRef = useRef<HTMLElement | null>(null);
   const modalRef = useRef<HTMLDivElement>(null);
   const overlayRef = useRef<HTMLDivElement>(null);
+
+  useModalLayer(isOpen);
 
   // Anchor the open/close scale to the control that was pressed
   useLayoutEffect(() =>

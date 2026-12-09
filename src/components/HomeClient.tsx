@@ -1481,111 +1481,112 @@ export default function HomeClient({ initialLang }: { initialLang: Language })
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="flex flex-col min-h-screen bg-zinc-50 dark:bg-[#09090b] text-zinc-900 dark:text-zinc-100 selection:bg-emerald-500/20 selection:text-emerald-900 dark:selection:text-emerald-200 transition-colors">
-        {/* Top Navbar */}
-        <Header
-          lang={lang}
-          onLanguageChange={handleLanguageChange}
-          onOpenSubmit={handleOpenSubmitModal}
-          onOpenInfo={handleOpenInfoModal}
-        />
-
-        {/* Main Content Area with smooth 150ms language crossfade */}
-        <main className={`flex-1 transition-opacity duration-150 ease-out ${isLanguageFlipping ? "opacity-0" : "opacity-100"}`}>
-          <Hero
+      <div className="bg-zinc-50 dark:bg-[#09090b] text-zinc-900 dark:text-zinc-100 selection:bg-emerald-500/20 selection:text-emerald-900 dark:selection:text-emerald-200 transition-colors">
+        {/* Page shell — inerted while a modal is open (see lib/modalLayer) */}
+        <div id="app-shell" className="flex flex-col min-h-screen">
+          {/* Top Navbar */}
+          <Header
             lang={lang}
-            stats={stats}
-            isConnectedToSupabase={isConnectedToApi}
+            onLanguageChange={handleLanguageChange}
             onOpenSubmit={handleOpenSubmitModal}
             onOpenInfo={handleOpenInfoModal}
           />
 
-          <KeyGrid
-            items={filteredKeys}
-            isLoading={isLoading}
-            totalCount={activeTab === "used" ? filteredKeys.length : totalMatchingCount}
-            hasMore={activeTab === "used" ? false : hasMore}
-            isLoadingMore={isLoadingMore}
-            isCapped={isCapped}
+          {/* Main Content Area with smooth 150ms language crossfade */}
+          <main className={`flex-1 transition-opacity duration-150 ease-out ${isLanguageFlipping ? "opacity-0" : "opacity-100"}`}>
+            <Hero
+              lang={lang}
+              stats={stats}
+              isConnectedToSupabase={isConnectedToApi}
+              onOpenSubmit={handleOpenSubmitModal}
+              onOpenInfo={handleOpenInfoModal}
+            />
+
+            <KeyGrid
+              items={filteredKeys}
+              isLoading={isLoading}
+              totalCount={activeTab === "used" ? filteredKeys.length : totalMatchingCount}
+              hasMore={activeTab === "used" ? false : hasMore}
+              isLoadingMore={isLoadingMore}
+              isCapped={isCapped}
+              lang={lang}
+              searchQuery={searchQuery}
+              activeTab={activeTab}
+              sortBy={sortBy}
+              usedMap={usedMap}
+              usedCount={usedCount}
+              shouldPulseUsedBadge={shouldPulseUsedBadge}
+              hasUnvotedUsedKeys={hasUnvotedUsedKeys}
+              onSearchChange={setSearchQuery}
+              onTabChange={handleTabChange}
+              onSortChange={setSortBy}
+              onLoadMore={isConnectedToApi ? handleLoadMore : undefined}
+              onVote={handleVote}
+              onCopy={handleCopy}
+              onOpenSubmit={handleOpenSubmitModal}
+              onOpenNusuk={handleOpenNusuk}
+              onToggleUsed={handleToggleUsed}
+              onClearUsed={handleClearUsed}
+            />
+
+            {/* Semantic SEO & Umrah Challenge Guide Section */}
+            <SeoGuide lang={lang} onOpenSubmit={handleOpenSubmitModal} />
+          </main>
+
+          {/* Mobile Floating Action Button (Bottom right / RTL bottom left, safe area aware) */}
+          <div className={`fixed bottom-5 right-4 rtl:right-auto rtl:left-4 z-40 sm:hidden pb-[env(safe-area-inset-bottom)] transition-all duration-200 ${activeFeedbackKey ? "pointer-events-none opacity-0 scale-90" : "opacity-100 scale-100"}`}>
+            <motion.button
+              type="button"
+              onClick={() =>
+              {
+                handleOpenSubmitModal();
+                playHapticSound('click');
+              }}
+              whileHover={{ scale: 1.05 }}
+              whileTap={{ scale: 0.95 }}
+              className="flex items-center gap-2 px-4 py-3 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm shadow-xl shadow-emerald-950/30 border border-emerald-400/30 backdrop-blur-md transition-colors touch-manipulation cursor-pointer"
+              aria-label={translations[lang].shareCodeBtn}
+            >
+              <Plus className="w-4 h-4 stroke-[2.5]" />
+              <span className={getLangFontClass(lang)}>{translations[lang].shareCodeBtn}</span>
+            </motion.button>
+          </div>
+
+          {/* Floating Back to Top Button */}
+          <BackToTop lang={lang} hide={Boolean(activeFeedbackKey)} />
+
+          {/* Gentle PWA Install Prompt */}
+          <PWAInstallPrompt lang={lang} />
+
+          {/* Floating Feedback Dock (Did the last key work?) */}
+          <FeedbackDock
+            keyItem={activeFeedbackKey}
             lang={lang}
-            searchQuery={searchQuery}
-            activeTab={activeTab}
-            sortBy={sortBy}
-            usedMap={usedMap}
-            usedCount={usedCount}
-            shouldPulseUsedBadge={shouldPulseUsedBadge}
-            hasUnvotedUsedKeys={hasUnvotedUsedKeys}
-            onSearchChange={setSearchQuery}
-            onTabChange={handleTabChange}
-            onSortChange={setSortBy}
-            onLoadMore={isConnectedToApi ? handleLoadMore : undefined}
             onVote={handleVote}
-            onCopy={handleCopy}
-            onOpenSubmit={handleOpenSubmitModal}
-            onOpenNusuk={handleOpenNusuk}
-            onToggleUsed={handleToggleUsed}
-            onClearUsed={handleClearUsed}
+            onMarkUnused={handleToggleUsed}
+            onDismiss={() => {
+              setActiveFeedbackKey(null);
+              safeRemove(LOCAL_STORAGE_STAGED_FEEDBACK);
+              safeRemove(LOCAL_STORAGE_STAGED_LEFT);
+            }}
           />
 
-          {/* Semantic SEO & Umrah Challenge Guide Section */}
-          <SeoGuide lang={lang} onOpenSubmit={handleOpenSubmitModal} />
-        </main>
-
-        {/* Mobile Floating Action Button (Bottom right / RTL bottom left, safe area aware) */}
-        <div className={`fixed bottom-5 right-4 rtl:right-auto rtl:left-4 z-40 sm:hidden pb-[env(safe-area-inset-bottom)] transition-all duration-200 ${activeFeedbackKey ? "pointer-events-none opacity-0 scale-90" : "opacity-100 scale-100"}`}>
-          <motion.button
-            type="button"
-            onClick={() =>
-            {
-              handleOpenSubmitModal();
-              playHapticSound('click');
-            }}
-            whileHover={{ scale: 1.05 }}
-            whileTap={{ scale: 0.95 }}
-            className="flex items-center gap-2 px-4 py-3 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm shadow-xl shadow-emerald-950/30 border border-emerald-400/30 backdrop-blur-md transition-colors touch-manipulation cursor-pointer"
-            aria-label={translations[lang].shareCodeBtn}
-          >
-            <Plus className="w-4 h-4 stroke-[2.5]" />
-            <span className={getLangFontClass(lang)}>{translations[lang].shareCodeBtn}</span>
-          </motion.button>
+          {/* Footer */}
+          <Footer lang={lang} />
         </div>
 
-        {/* Floating Back to Top Button */}
-        <BackToTop lang={lang} hide={Boolean(activeFeedbackKey)} />
-
-        {/* Gentle PWA Install Prompt */}
-        <PWAInstallPrompt lang={lang} />
-
-        {/* Share Modal Dialog */}
+        {/* Dialogs live outside the inert shell */}
         <SubmitModal
           lang={lang}
           onSubmit={handleSubmitKey}
         />
 
-        {/* Noble Motivation (i) Modal */}
         <InfoModal
           lang={lang}
           onOpenSubmit={handleOpenSubmitModal}
         />
 
-        {/* Report Broken Key Modal (100% reliable on iOS & mobile) */}
         <ReportModal lang={lang} />
-
-        {/* Floating Feedback Dock (Did the last key work?) */}
-        <FeedbackDock
-          keyItem={activeFeedbackKey}
-          lang={lang}
-          onVote={handleVote}
-          onMarkUnused={handleToggleUsed}
-          onDismiss={() => {
-            setActiveFeedbackKey(null);
-            safeRemove(LOCAL_STORAGE_STAGED_FEEDBACK);
-            safeRemove(LOCAL_STORAGE_STAGED_LEFT);
-          }}
-        />
-
-        {/* Footer */}
-        <Footer lang={lang} />
       </div>
     </MotionConfig>
   );
