@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useLayoutEffect, useRef, useState, useCallback } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 import { X, HeartHandshake, BookOpen, Quote, Share2, Check } from "lucide-react";
 import { Language } from "@/lib/types";
 import { translations } from "@/lib/translations";

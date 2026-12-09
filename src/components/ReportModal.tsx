@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useLayoutEffect, useRef, useCallback } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 import { X, Flag, Mail, Copy, Check, AlertCircle, Clock, ShieldAlert } from "lucide-react";
 import { Language } from "@/lib/types";
 import { translations } from "@/lib/translations";
