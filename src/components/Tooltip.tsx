@@ -92,6 +92,7 @@ export const Tooltip: React.FC<TooltipProps> = ({
   let positionClasses = "";
   let caretClasses = "";
   let transitionOrigin = "";
+  let scaleOrigin = "";
   const hoverFocusClasses = toggleOnTap
     ? "group-hover/tooltip:opacity-100 group-hover/tooltip:visible group-hover/tooltip:scale-100"
     : "group-hover/tooltip:opacity-100 group-hover/tooltip:visible group-hover/tooltip:scale-100 group-focus-within/tooltip:opacity-100 group-focus-within/tooltip:visible group-focus-within/tooltip:scale-100";
@@ -107,24 +108,28 @@ export const Tooltip: React.FC<TooltipProps> = ({
     positionClasses = "bottom-full mb-2";
     caretClasses = "top-full -mt-1 border-r border-b";
     transitionOrigin = isOpen ? "translate-y-0" : `-translate-y-1 group-hover/tooltip:translate-y-0 ${hoverTranslate}`;
+    scaleOrigin = "origin-bottom";
   }
   else if (position === "bottom")
   {
     positionClasses = "top-full mt-2";
     caretClasses = "bottom-full -mb-1 border-l border-t";
     transitionOrigin = isOpen ? "translate-y-0" : `translate-y-1 group-hover/tooltip:translate-y-0 ${hoverTranslate}`;
+    scaleOrigin = "origin-top";
   }
   else if (position === "left")
   {
     positionClasses = "right-full mr-2 top-1/2 -translate-y-1/2";
     caretClasses = "left-full -ml-1 border-t border-r";
     transitionOrigin = isOpen ? "translate-x-0" : `-translate-x-1 group-hover/tooltip:translate-x-0 ${hoverTranslateX}`;
+    scaleOrigin = "origin-right";
   }
   else if (position === "right")
   {
     positionClasses = "left-full ml-2 top-1/2 -translate-y-1/2";
     caretClasses = "right-full -mr-1 border-b border-l";
     transitionOrigin = isOpen ? "translate-x-0" : `translate-x-1 group-hover/tooltip:translate-x-0 ${hoverTranslateX}`;
+    scaleOrigin = "origin-left";
   }
 
   // Alignment classes for top/bottom
@@ -221,7 +226,7 @@ export const Tooltip: React.FC<TooltipProps> = ({
         id={tooltipId}
         role="tooltip"
         aria-hidden={toggleOnTap ? !isOpen : undefined}
-        className={`${displayClasses} absolute ${positionClasses} ${alignClasses} z-50 pointer-events-none max-w-[calc(100vw-2rem)] ${transitionOrigin} ${openStateClasses} ${hoverFocusClasses} transition-all duration-200 ease-[cubic-bezier(0.34,1.4,0.64,1)] select-none ${className}`}
+        className={`${displayClasses} absolute ${positionClasses} ${alignClasses} z-50 pointer-events-none max-w-[calc(100vw-2rem)] ${transitionOrigin} ${scaleOrigin} ${openStateClasses} ${hoverFocusClasses} transition-all duration-200 ease-[cubic-bezier(0.34,1.4,0.64,1)] select-none ${className}`}
       >
         {/* Caret pointing toward target */}
         <div className={`absolute ${caretClasses} ${caretAlignClasses} w-2 h-2 bg-zinc-900 border-zinc-700/80 rotate-45 pointer-events-none`} />
