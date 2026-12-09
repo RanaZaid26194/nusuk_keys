@@ -1,12 +1,13 @@
 "use client";
 
-import React, { useState, useEffect, useRef, useCallback } from "react";
+import React, { useState, useEffect, useLayoutEffect, useRef, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, Flag, Mail, Copy, Check, AlertCircle, Clock, ShieldAlert } from "lucide-react";
 import { Language } from "@/lib/types";
 import { translations } from "@/lib/translations";
 import { isRtlLanguage, getLangFontClass } from "@/lib/i18n";
 import { playHapticSound } from "@/lib/audio";
+import { centeredDialogOrigin } from "@/lib/dialog-origin";
 import { checkReportRateLimit, recordReportRateLimit } from "@/lib/security";
 
 interface ReportModalProps {
@@ -37,6 +38,15 @@ export const ReportModal: React.FC<ReportModalProps> = ({
   const langFont = getLangFontClass(lang);
   const modalRef = useRef<HTMLDivElement>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
+  const overlayRef = useRef<HTMLDivElement>(null);
+
+  // Anchor the open/close scale to the control that was pressed
+  useLayoutEffect(() => {
+    if (!isOpen || !modalRef.current || !overlayRef.current) return;
+
+    modalRef.current.style.transformOrigin =
+      centeredDialogOrigin(modalRef.current, overlayRef.current) ?? "";
+  }, [isOpen]);
 
   // Listen to open-report-modal custom events (from footer or cards)
   useEffect(() => {
@@ -182,6 +192,7 @@ export const ReportModal: React.FC<ReportModalProps> = ({
 
   return (
     <div
+      ref={overlayRef}
       className={`fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 overflow-y-auto transition-opacity duration-200 ${
         isOpen
           ? "opacity-100 pointer-events-auto visible"

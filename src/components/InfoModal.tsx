@@ -1,12 +1,13 @@
 "use client";
 
-import React, { useEffect, useRef, useState, useCallback } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, HeartHandshake, BookOpen, Quote, Share2, Check } from "lucide-react";
 import { Language } from "@/lib/types";
 import { translations } from "@/lib/translations";
 import { getLangFontClass } from "@/lib/i18n";
 import { shareNusukSite } from "@/lib/shareSite";
+import { centeredDialogOrigin } from "@/lib/dialog-origin";
 import { playHapticSound } from "@/lib/audio";
 
 interface InfoModalProps
@@ -45,6 +46,17 @@ export const InfoModal: React.FC<InfoModalProps> = ({
   const langFont = getLangFontClass(lang);
   const previousFocusRef = useRef<HTMLElement | null>(null);
   const modalRef = useRef<HTMLDivElement>(null);
+  const overlayRef = useRef<HTMLDivElement>(null);
+
+  // Anchor the open/close scale to the control that was pressed
+  useLayoutEffect(() =>
+  {
+    if (!isOpen || !modalRef.current || !overlayRef.current)
+      return;
+
+    modalRef.current.style.transformOrigin =
+      centeredDialogOrigin(modalRef.current, overlayRef.current) ?? "";
+  }, [isOpen]);
 
   useEffect(() =>
   {
@@ -157,6 +169,7 @@ export const InfoModal: React.FC<InfoModalProps> = ({
 
   return (
     <div
+      ref={overlayRef}
       className={`fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 overflow-y-auto transition-opacity duration-200 ${
         isOpen
           ? "opacity-100 pointer-events-auto visible"
