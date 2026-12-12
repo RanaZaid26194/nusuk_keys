@@ -6,6 +6,7 @@ import { KeyRound, Plus, Globe, ChevronDown, Check } from "lucide-react";
 import { Language } from "@/lib/types";
 import { translations } from "@/lib/translations";
 import { SUPPORTED_LANGUAGES, getLanguageOption, getLangFontClass } from "@/lib/i18n";
+import { pathForLanguage } from "@/lib/seo";
 import { playHapticSound } from "@/lib/audio";
 import { ThemeToggle } from "./ThemeToggle";
 import { Tooltip } from "./Tooltip";
@@ -163,14 +164,19 @@ const HeaderComponent: React.FC<HeaderProps> = ({
                     const isSelected = opt.code === lang;
                     const optFont = getLangFontClass(opt.code);
                     return (
-                      <motion.button
+                      <motion.a
                         key={opt.code}
-                        type="button"
+                        href={pathForLanguage(opt.code)}
+                        hrefLang={opt.code}
                         role="option"
                         aria-selected={isSelected}
                         dir={opt.dir}
                         whileTap={{ scale: 0.98 }}
-                        onClick={() => handleLang(opt.code)}
+                        onClick={(e) =>
+                        {
+                          e.preventDefault();
+                          handleLang(opt.code);
+                        }}
                         className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-xs font-medium transition-colors cursor-pointer ${optFont} ${
                           isSelected
                             ? "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 font-semibold"
@@ -193,7 +199,7 @@ const HeaderComponent: React.FC<HeaderProps> = ({
                             <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                           </motion.span>
                         )}
-                      </motion.button>
+                      </motion.a>
                     );
                   })}
                 </motion.div>

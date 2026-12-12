@@ -4,7 +4,8 @@ import React, { useState, useEffect } from "react";
 import { Shield, ExternalLink, Github, Flag, Share2, Check } from "lucide-react";
 import { Language } from "@/lib/types";
 import { translations } from "@/lib/translations";
-import { isRtlLanguage, getLangFontClass } from "@/lib/i18n";
+import { isRtlLanguage, getLangFontClass, SUPPORTED_LANGUAGES } from "@/lib/i18n";
+import { pathForLanguage } from "@/lib/seo";
 import { shareNusukSite } from "@/lib/shareSite";
 import { checkReportRateLimit, recordReportRateLimit } from "@/lib/security";
 import { playHapticSound } from "@/lib/audio";
@@ -225,6 +226,34 @@ const FooterComponent: React.FC<FooterProps> = ({ lang }) =>
             </Tooltip>
           </div>
         </div>
+
+        {/* Crawlable locale links — one real <a> per language in the initial HTML */}
+        <nav
+          aria-label={t.nav.switchLanguage}
+          className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 pt-4 border-t border-zinc-200/60 dark:border-zinc-800/60 text-xs"
+        >
+          {SUPPORTED_LANGUAGES.map((opt) =>
+          {
+            const isCurrent = opt.code === lang;
+            return (
+              <a
+                key={opt.code}
+                href={pathForLanguage(opt.code)}
+                hrefLang={opt.code}
+                lang={opt.code}
+                dir={opt.dir}
+                aria-current={isCurrent ? "page" : undefined}
+                className={`rounded px-0.5 transition-colors ${getLangFontClass(opt.code)} ${
+                  isCurrent
+                    ? "text-emerald-700 dark:text-emerald-400 font-semibold"
+                    : "text-zinc-600 hover:text-emerald-600 dark:text-zinc-400 dark:hover:text-emerald-400"
+                }`}
+              >
+                {opt.nativeName}
+              </a>
+            );
+          })}
+        </nav>
       </div>
     </footer>
   );
