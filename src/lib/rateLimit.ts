@@ -149,6 +149,9 @@ async function checkUpstashRateLimit(
   };
 }
 
+let lastRedisFailureLogAt = 0;
+const REDIS_FAILURE_LOG_INTERVAL_MS = 60_000;
+
 export async function checkRateLimit(config: RateLimitConfig): Promise<RateLimitResult> {
   const redisUrl = process.env.UPSTASH_REDIS_REST_URL || "";
   const redisToken = process.env.UPSTASH_REDIS_REST_TOKEN || "";
@@ -156,8 +159,17 @@ export async function checkRateLimit(config: RateLimitConfig): Promise<RateLimit
   if (redisUrl && redisToken && !redisUrl.includes("your_")) {
     try {
       return await checkUpstashRateLimit(config, redisUrl, redisToken);
-    } catch {
-      // Fail over cleanly to local sliding window if Redis is transiently unreachable
+    } catch (err) {
+      // Fail over cleanly to local sliding window if Redis is transiently
+      // unreachable. Log at most once a minute so an outage doesn't flood logs.
+      const now = Date.now();
+      if (now - lastRedisFailureLogAt >= REDIS_FAILURE_LOG_INTERVAL_MS) {
+        lastRedisFailureLogAt = now;
+        console.error(
+          "[rate-limit] Upstash unavailable, using in-memory fallback:",
+          err instanceof Error ? err.message : err
+        );
+      }
       return checkMemoryRateLimit(config);
     }
   }
@@ -171,8 +183,14 @@ export function getClientIp(headers: Headers): string {
 
   const forwarded = headers.get("x-forwarded-for");
   if (forwarded) {
-    const first = forwarded.split(",")[0]?.trim();
-    if (first) return first;
+    // Rightmost entry is the one appended by the platform proxy; the prefix
+    // can be client-supplied and spoofed.
+    const last = forwarded
+      .split(",")
+      .map((part) => part.trim())
+      .filter(Boolean)
+      .pop();
+    if (last) return last;
   }
 
   const cfIp = headers.get("cf-connecting-ip")?.trim();
